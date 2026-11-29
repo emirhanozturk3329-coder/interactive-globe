@@ -1,0 +1,289 @@
+# Interactive Globe — Proje Planı
+
+> **Durum:** Planlama tamamlandı, kod başlamadı.
+> **Klasör:** `C:\Users\Emirhan\Desktop\interactive-globe`
+> **Kapsam kararı:** Tarih — Kasım 2026
+
+---
+
+## 1. Proje Nedir
+
+Dünyayı veriler üzerinden keşfettiren, **3D interaktif küre** tabanlı bir veri platformu.
+
+Referans projeden (Bravefocus Interactive Map) farkı:
+referans **veriyi gösterir**, bu proje **veriden sonuç çıkarır**.
+
+| Referans (viewer) | Bu proje (insight engine) |
+|---|---|
+| "Deprem oldu, burada kırmızı nokta" | "Son 6 saatte Ege'de 3.5+ 4 deprem → normalin 2.4 katı" |
+| Statik paneller | Zaman ekseninde gezilebilen, filtrelenebilen canlı katmanlar |
+| Genel haber/finans listesi | Bölgeye bağlı AI brifing + doğal dil sorgu |
+| Kullanıcı sadece izler | Kullanıcı bölge/eşik tanımlar, bildirim alır |
+
+**Hedef kitle:** Portfolyo / bitirme-jüri sunumu, veri görselleştirme meraklıları.
+
+**Kısıt:** Tamamen ücretsiz. Aylık altyapı maliyeti 0 TL (free tier sınırları içinde).
+
+---
+
+## 2. Kapsam (Seçilen Özellikler)
+
+### Çekirdek (v1) — referansla parite
+- [ ] 3D dünya (CesiumJS), terrain + uydu altlık
+- [ ] Deprem katmanı (USGS, canlı + magnitüd renk/skalası)
+- [ ] ISS / Tiangong yörünge takibi (CelesTrak TLE + client-side propagate)
+- [ ] Finans paneli (döviz, emtia, kripto)
+- [ ] Haber paneli (teknoloji/dünya)
+- [ ] Sol panel (katman anahtarları, legend, koordinat) + sağ panel (finans + haber) layout
+
+### Farklılaştırıcı (v2)
+- [ ] **Zaman Yolculuğu** — timeline scrubber; deprem arşivi ve ekonomi yıl yıl
+- [ ] **Yeni veri katmanları** — uçuşlar (OpenSky), yangınlar (NASA FIRMS), hava (Open-Meteo), internet kesintileri (Cloudflare Radar)
+- [ ] **AI Günlük Brifing** — bölge bazlı özet + doğal dil sorgu ("Japonya'da son hafta 5+ deprem göster")
+- [ ] **Watchlist / Uyarı** — bölge + eşik tanımla, PWA bildirimi al
+
+### Kapsam dışı (bilinçli olarak yapılmıyor)
+- Story mode / rehberli tur
+- Olay korelasyonu motoru (deprem ↔ haber ↔ piyasa)
+- Kullanıcı veri yükleme
+- Kullanıcı hesabı / auth / veritabanı
+
+> Kapsam dışı maddeler sonradan eklenebilir; mimari bunları engellemiyor.
+
+---
+
+## 3. Teknoloji Yığını
+
+| Katman | Seçim | Gerekçe |
+|---|---|---|
+| Frontend | React 18 + TypeScript + Vite | Hızlı build, geniş ekosistem |
+| 3D | **CesiumJS** | WGS84, terrain, entity API, yörünge çizimi hazır |
+| Harita altlığı (base map) | **MapTiler (ana) + OSM (yedek/seçenek)** | Uydu görüntüsü kalitesi + kota dolduğunda sınırsız yedek; arayüzden canlı geçiş |
+| State | Zustand (tek store) | Redux karmaşası yok, küçük proje |
+| Server state | TanStack Query | Cache/refetch/loading otomatik |
+| Stil | Tailwind CSS | Hızlı, tutarlı, dark tema kolay |
+| Grafik | Recharts (finans/küçük chartlar) | Hafif, yeterli |
+| Çoklu dil (i18n) | `react-i18next` | TR/EN geçişi, dil tercihi localStorage'da |
+| Backend | **Cloudflare Workers** | Ücretsiz 100k req/gün, global edge, secret saklama |
+| Cache | **Cloudflare KV** | Ücretsiz 1 GB, TTL desteği |
+| Hosting | **GitHub Pages** | Ücretsiz, custom domain destekli |
+| AI | **Groq** (`llama-3.3-70b`) | Cömert free tier, düşük gecikme |
+
+---
+
+## 4. Mimari
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  GitHub Pages (statik build)                                 │
+│  React + Vite + CesiumJS                                     │
+│   ├─ GlobeView      (Cesium viewer)                          │
+│   ├─ LeftPanel      (katmanlar, legend, koordinat)           │
+│   ├─ RightPanel     (finans, haber, brifing)                 │
+│   ├─ TimelineBar    (zaman yolculuğu)                        │
+│   └─ stores/        (Zustand: layers, timeWindow, watchlist)  │
+└───────────────────────────┬──────────────────────────────────┘
+                            │ fetch (JSON, CORS açık)
+                            ▼
+┌──────────────────────────────────────────────────────────────┐
+│  Cloudflare Worker  /api/*                                   │
+│   ├─ proxy + normalize   (dış API → tek tip şema)            │
+│   ├─ cache               (KV, TTL'li)                        │
+│   ├─ secret tutma        (API key'ler burada)                │
+│   └─ AI proxy            (Groq; brifing + NL sorgu)           │
+└───────────────────────────┬──────────────────────────────────┘
+                            ▼
+        USGS · CelesTrak · Frankfurter · CoinGecko
+        OpenSky · NASA FIRMS · Open-Meteo · CF Radar
+        World Bank · GNews/RSS · Groq
+```
+
+**Anahtar ilke:** Hiçbir API key frontend'e girmez. Frontend yalnızca kendi Worker'ına konuşur.
+
+---
+
+## 5. Klasör Yapısı
+
+```
+interactive-globe/
+├── apps/
+│   └── web/                      # React + Vite
+│       ├── src/
+│       │   ├── components/
+│       │   │   ├── GlobeView.tsx
+│       │   │   ├── panels/LeftPanel.tsx
+│       │   │   ├── panels/RightPanel.tsx
+│       │   │   ├── panels/FinancePanel.tsx
+│       │   │   ├── panels/NewsPanel.tsx
+│       │   │   ├── panels/BriefingPanel.tsx
+│       │   │   ├── TimelineBar.tsx
+│       │   │   └── QueryBar.tsx
+│       │   ├── hooks/            # useEarthquakes, useFlights, useBriefing...
+│       │   ├── layers/           # her katman için Cesium entity üreticisi
+│       │   ├── stores/appStore.ts
+│       │   ├── services/api.ts
+│       │   └── styles/
+│       └── public/models/        # iss.glb, tiangong.glb
+├── workers/
+│   └── api/
+│       ├── src/index.ts          # router
+│       ├── src/providers/        # usgs.ts, opensky.ts, firms.ts, groq.ts ...
+│       ├── src/cache.ts
+│       └── wrangler.toml
+├── packages/
+│   └── shared-types/             # frontend+worker ortak tipler
+├── .github/workflows/deploy.yml
+├── PLAN.md                       # bu dosya
+└── README.md
+```
+
+---
+
+## 6. API Sözleşmesi (Worker)
+
+Tüm yanıtlar: `{ data: ..., meta: { source, cachedAt, ttl } }`
+
+| Endpoint | Parametre | Cache TTL | Kaynak |
+|---|---|---|---|
+| `GET /api/earthquakes` | `from`, `to`, `minmag` | 300 s | USGS FDSN |
+| `GET /api/orbit/tle` | — | 3600 s | CelesTrak |
+| `GET /api/finance` | — | 900 s | Frankfurter + CoinGecko |
+| `GET /api/news` | `topic` | 1800 s | GNews / RSS fallback |
+| `GET /api/layers/flights` | `bbox?` | 10 s | OpenSky |
+| `GET /api/layers/fires` | `days` | 1800 s | NASA FIRMS |
+| `GET /api/layers/weather` | `lat`, `lon` | 600 s | Open-Meteo |
+| `GET /api/layers/outages` | `region` | 3600 s | Cloudflare Radar |
+| `GET /api/briefing` | `region` | 3600 s | Groq (toplu veri özeti) |
+| `POST /api/query` | `{ q, context }` | — (cache yok) | Groq (NL → filtre) |
+
+`POST /api/query` çıktısı **filtre nesnesi** döner, serbest metin değil:
+
+```json
+{ "layers": ["earthquakes"], "filter": { "minmag": 5, "from": "2026-11-22", "bbox": [..] }, "explain": "Japonya çevresi, son 1 hafta" }
+```
+
+Bu sayede LLM halüsinasyonu veri katmanına sızamaz — sadece bilinen parametreleri doldurur.
+
+---
+
+## 7. Veri Kaynakları ve Ücretsiz Limitler
+
+| Kaynak | Key | Limit | Not |
+|---|---|---|---|
+| USGS Earthquake | ❌ | Sınırsız (nazik kullanım) | `minmagnitude` + tarih aralığı destekler |
+| CelesTrak | ❌ | Sınırsız | TLE metni, client-side propagate |
+| Frankfurter | ❌ | Sınırsız | Döviz, ECB verisi |
+| CoinGecko | ❌ (public tier) | ~30 req/dk | Kripto |
+| Open-Meteo | ❌ | 10k req/gün | Hava durumu |
+| World Bank | ❌ | Sınırsız | Ülke ekonomisi |
+| NASA FIRMS | ✅ ücretsiz | ~5000 req/10dk | Yangın hotspot |
+| OpenSky | ✅ opsiyonel | Anonim ~100 req/gün | Uçuş; cache şart |
+| Cloudflare Radar | ✅ ücretsiz | Makul | İnternet kesintisi |
+| GNews | ✅ ücretsiz | 100 req/gün | RSS fallback şart |
+| Groq | ✅ ücretsiz | Dakika başı token limiti | Brifing saatlik cache |
+| MapTiler | ✅ ücretsiz | 100k tile/ay | Yoğun kullanımda OSM'e düş |
+
+**Kural:** Her dış çağrı KV cache'ten geçer. Cache-hit oranı hedefi: **%85+**.
+
+---
+
+## 8. Frontend Durum Modeli
+
+```ts
+type LayerId = 'earthquakes' | 'satellites' | 'flights' | 'fires' | 'weather' | 'outages';
+
+type AppState = {
+  timeWindow: { from: number; to: number; live: boolean };
+  layers: Record<LayerId, { enabled: boolean; updatedAt?: number }>;
+  selected: { type: LayerId; id: string } | null;
+  watchlist: WatchRule[];                                  // localStorage persist
+  camera: { lon: number; lat: number; height: number };
+  ui: { leftPanel: boolean; rightPanel: boolean; queryOpen: boolean };
+};
+
+type WatchRule = {
+  id: string;
+  name: string;
+  layer: LayerId;
+  condition: { minmag?: number; bbox?: [number, number, number, number] };
+  notify: 'browser' | 'in-app';
+};
+```
+
+Tek `timeWindow` tüm katmanları yönetir → Zaman Yolculuğu tek noktadan çalışır.
+
+---
+
+## 9. Faz Planı ve Kabul Kriterleri
+
+### Faz 0 — İskelet (½ gün)
+Yapılacak: Vite+React+TS kurulumu, Cesium entegrasyonu, Worker iskeleti, KV oluşturma, GitHub Pages workflow.
+**Kabul:** `npm run dev` → boş dünya döner; `wrangler deploy` → `/api/health` 200 döner; `main`'e push → GitHub Pages'te site açılır.
+
+### Faz 1 — Çekirdek (3-4 gün)
+Yapılacak: GlobeView + entity katmanı, deprem katmanı, ISS/Tiangong, finans paneli, haber paneli, sol/sağ layout, **TR/EN dil geçişi altyapısı (`react-i18next`) ve dil seçici**.
+**Kabul:** Sayfa açıldığında dünya + en az 10 deprem noktası + ISS hareket ediyor + finans ve haber panelleri dolu; mobilde layout bozulmuyor; dil TR↔EN değiştiğinde tüm arayüz metinleri çevriliyor ve seçim sayfa yenilenince korunuyor; harita altlığı MapTiler↔OSM arasında canlı geçiyor, MapTiler key yoksa otomatik OSM açılıyor.
+
+### Faz 2 — Zaman Yolculuğu (2 gün)
+Yapılacak: TimelineBar, `timeWindow` → API parametresi bağlantısı, replay animasyonu, canlı moda dönüş.
+**Kabul:** Scrubber 1970'e çekildiğinde o dönemin depremleri yükleniyor; "LIVE" butonu bugüne dönüyor; pencere değişiminde istek sayısı cache sayesinde artmıyor.
+
+### Faz 3 — Veri Katmanları (2-3 gün)
+Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
+**Kabul:** 4 katman bağımsız açılıp kapanıyor; her biri kendi TTL'iyle cache'leniyor; 4 katman açıkken FPS ≥ 30 (masaüstü).
+
+### Faz 4 — AI Brifing + NL Sorgu (2 gün)
+Yapılacak: `/api/briefing`, `/api/query`, BriefingPanel, QueryBar; Groq key `wrangler secret`.
+**Kabul:** Brifing saatte 1 kez üretiliyor (cache doğrulanabilir), "son hafta 5+ deprem Japonya" sorgusu doğru filtre nesnesine dönüşüyor ve harita güncelleniyor.
+
+### Faz 5 — Watchlist + PWA (1 gün)
+Yapılacak: kural oluşturma UI, localStorage persist, Notification API, service worker + manifest.
+**Kabul:** Kural kaydedilip sayfa yenilendiğinde duruyor; koşul sağlandığında tarayıcı bildirimi geliyor; site "Ana ekrana ekle" ile açılabiliyor.
+
+### Faz 6 — Cila + Deploy (1-2 gün)
+Yapılacak: loading/error state'leri, performans (entity clustering, LOD), erişilebilirlik, README, ekran görüntüleri.
+**Kabul:** Lighthouse performance ≥ 85, tüm panellerde boş/hata durumu var, README'de kurulum+deploy adımları eksiksiz.
+
+---
+
+## 10. Riskler ve Önlemler
+
+| Risk | Etki | Önlem |
+|---|---|---|
+| Kapsam şişmesi | Proje bitmez | Faz kapıları: her fazın kabul kriteri geçmeden sonrakine geçilmez |
+| MapTiler kotası | Harita boş kalır | `VITE_IMAGERY` env ile OSM'e anında geçiş |
+| OpenSky anonim limit | Uçuş katmanı boş | 10 s cache + "katman geçici kapalı" bilgisi |
+| Groq limiti | Brifing gelmez | Saatlik cache + son başarılı brifingi göster |
+| Cesium bundle boyutu | Yavaş ilk yük | Statik asset'leri CDN'den, `vite-plugin-cesium` |
+| Entity sayısı (Starlink) | FPS düşer | Instanced point / yalnızca görünür bbox |
+| USGS'e aşırı istek | Ban riski | Zaman yolculuğunda pencere başına tek istek + cache |
+
+---
+
+## 11. Alınan Kararlar (özet)
+
+1. Backend yok → Cloudflare Workers + KV. Sunucu bakımı yok, maliyet 0.
+2. LLM serbest metin üretmez → yalnızca doğrulanmış filtre nesnesi döner.
+3. Tek `timeWindow` state → zaman yolculuğu tüm katmanlara bedava yayılır.
+4. API key'ler yalnızca Worker secret'ında.
+5. Önce çekirdek parite, sonra farklılaştırıcı özellikler.
+6. **Arayüz iki dilli (TR + EN), kullanıcı canlı geçiş yapar.** Varsayılan dil tarayıcı diline göre; seçim `localStorage`'da saklanır.
+7. **Harita altlığı çift kaynaklı:** MapTiler ana, OSM yedek. Arayüzden canlı geçiş; MapTiler `VITE_MAPTILER_KEY` yoksa veya kota hatası dönerse otomatik OSM'e düşer.
+8. **Görsel dil: referans paleti** — koyu lacivert zemin + teal vurgu. Renkler tek bir tema dosyasında (CSS değişkenleri) tutulur, böylece sonradan değiştirilebilir.
+9. **Proje adı: `interactive-globe`** (klasör + site başlığı).
+
+### Çoklu dil (i18n) kuralları
+- Tüm arayüz metinleri `locales/tr.json` ve `locales/en.json` dosyalarında; kod içine gömülü metin yok.
+- Dil seçici üst çubukta (TR / EN) — sayfa yenilemeden değişir.
+- Sayı/tarih/para biçimi `Intl` ile dile göre (ör. `1.234,56 ₺` / `$1,234.56`).
+- **Veri kaynağından gelen içerik çevrilmez** (haber başlığı, deprem yeri adı kaynakta ne ise o gelir).
+- AI brifingi ve doğal dil sorgu, seçili dilde cevap üretir (`/api/briefing?lang=tr`, `/api/query { lang }`).
+
+---
+
+## 12. Kararlar (kapandı)
+
+- [x] **Harita altlığı:** MapTiler (ana) + OSM (yedek/seçenek), arayüzden canlı geçiş
+- [x] **Görsel dil:** referans paleti (koyu lacivert + teal), tema dosyasından değiştirilebilir
+- [x] **Dil:** TR + EN, canlı geçiş
+- [x] **Proje adı:** `interactive-globe`

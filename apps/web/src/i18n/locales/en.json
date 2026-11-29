@@ -1,0 +1,63 @@
+{
+  "app": {
+    "title": "Interactive Globe",
+    "subtitle": "Explore the world through data"
+  },
+  "tabs": {
+    "overview": "GLOBAL OVERVIEW",
+    "live": "LIVE INTELLIGENCE"
+  },
+  "layers": {
+    "title": "Layers",
+    "earthquakes": "Earthquakes",
+    "satellites": "Satellites",
+    "flights": "Flights",
+    "fires": "Wildfires",
+    "weather": "Weather",
+    "outages": "Internet Outages"
+  },
+  "basemap": {
+    "label": "Base Map",
+    "maptiler": "Satellite (MapTiler)",
+    "osm": "Street (OSM)",
+    "fallback": "No MapTiler key — using OSM"
+  },
+  "panels": {
+    "finance": {
+      "title": "Markets",
+      "currencies": "Currencies",
+      "crypto": "Crypto",
+      "commodities": "Commodities"
+    },
+    "news": {
+      "title": "World News",
+      "empty": "News feed connects in phase 1"
+    },
+    "briefing": {
+      "title": "AI Briefing",
+      "empty": "Briefing connects in phase 4"
+    }
+  },
+  "timeline": {
+    "live": "LIVE",
+    "history": "History",
+    "placeholder": "Time travel arrives in phase 2"
+  },
+  "status": {
+    "api": "API",
+    "online": "online",
+    "offline": "offline",
+    "checking": "checking"
+  },
+  "common": {
+    "loading": "Loading…",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "close": "Close",
+    "planned": "Planned"
+  },
+  "cursor": {
+    "lat": "Lat",
+    "lon": "Lon"
+  }
+}

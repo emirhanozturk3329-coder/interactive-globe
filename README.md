@@ -1,0 +1,96 @@
+# Interactive Globe
+
+3D dünya üzerinde canlı veri katmanları: depremler, uydular, uçuşlar, yangınlar, hava durumu, internet kesintileri; yanında piyasa ve haber panelleri. Tamamen ücretsiz altyapıyla çalışacak şekilde tasarlandı (Cloudflare Workers + KV + GitHub Pages).
+
+Ayrıntılı yol haritası: [`PLAN.md`](./PLAN.md)
+
+## Durum
+
+| Faz | İçerik | Durum |
+| --- | --- | --- |
+| 0 | İskelet (Vite + Cesium + Worker + i18n + tema) | ✅ tamam |
+| 1 | Çekirdek: deprem, uydular, finans, haber | ⏳ sırada |
+| 2 | Zaman yolculuğu | — |
+| 3 | Ek veri katmanları | — |
+| 4 | AI brifing + doğal dil sorgu | — |
+| 5 | Watchlist + PWA | — |
+| 6 | Cila + yayın | — |
+
+## Klasörler
+
+```
+apps/web        React + TypeScript + Vite + CesiumJS (arayüz)
+workers/api     Cloudflare Worker (API proxy + önbellek)
+PLAN.md         Yol haritası ve kararlar
+```
+
+## Gereksinimler
+
+- Node.js 20+ (bu projede 26 kullanıldı)
+- npm 10+
+- Git
+
+## Kurulum
+
+```bash
+# 1) Arayüz bağımlılıkları
+cd apps/web
+npm install
+
+# 2) Ortam değişkenleri
+copy .env.example .env      # Windows
+# MapTiler anahtarı varsa .env içine yazın; yoksa boş bırakın (OSM kullanılır)
+
+# 3) API (Worker) bağımlılıkları
+cd ../../workers/api
+npm install
+```
+
+## Geliştirme
+
+İki terminal gerekir.
+
+```bash
+# Terminal 1 — Worker (port 8787)
+cd workers/api
+npm run dev
+
+# Terminal 2 — Arayüz (port 5173)
+cd apps/web
+npm run dev
+```
+
+`http://localhost:5173` → Vite, `/api/*` isteklerini otomatik olarak `127.0.0.1:8787`'ye yönlendirir.
+
+Kontrol: `http://localhost:5173/api/health` şuna benzer bir yanıt dönmeli:
+
+```json
+{"data":{"status":"ok","version":"0.1.0","environment":"development","cache":"kv"}}
+```
+
+## Yayın (deploy)
+
+### Worker
+
+```bash
+cd workers/api
+npx wrangler login
+npx wrangler kv namespace create CACHE     # çıkan id'yi wrangler.toml'a yaz
+npx wrangler deploy
+```
+
+### Arayüz
+
+```bash
+cd apps/web
+npm run build
+```
+
+`VITE_API_BASE` ve `VITE_MAPTILER_KEY` değerleri yayın ortamında tanımlanır. GitHub Pages yayını için `.github/workflows/deploy.yml` hazır.
+
+## Mimari notlar
+
+- Hiçbir API anahtarı arayüze gömülmez; dış servis çağrıları Worker üzerinden yapılır ve KV'de önbelleklenir.
+- Tüm API yanıtları tek zarfla döner: `{ data, meta }`.
+- Arayüz iki dilli (TR/EN), seçim `localStorage`'da saklanır.
+- Renk paleti `apps/web/src/index.css` içindeki `@theme` bloğunda; görsel dili değiştirmek için tek yer.

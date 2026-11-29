@@ -1,0 +1,96 @@
+import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+
+import { SUPPORTED_LANGS, type Lang } from '../i18n'
+import { getHealth } from '../services/api'
+import { useAppStore, type BasemapId } from '../stores/appStore'
+
+function ApiStatus() {
+  const { t } = useTranslation()
+  const { data, isError, isLoading } = useQuery({
+    queryKey: ['health'],
+    queryFn: getHealth,
+    refetchInterval: 60_000,
+    retry: 1,
+  })
+
+  const state = isLoading ? 'checking' : isError ? 'offline' : 'online'
+  const dot =
+    state === 'online' ? 'bg-ok' : state === 'offline' ? 'bg-danger' : 'bg-warn'
+
+  return (
+    <div className="flex items-center gap-1.5 text-[11px] text-text-dim">
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      <span className="uppercase tracking-wider">{t('status.api')}</span>
+      <span className="text-text">{t(`status.${state}`)}</span>
+      {data && <span className="font-mono opacity-60">v{data.data.version}</span>}
+    </div>
+  )
+}
+
+export function TopBar() {
+  const { t, i18n } = useTranslation()
+  const basemap = useAppStore((s) => s.basemap)
+  const setBasemap = useAppStore((s) => s.setBasemap)
+
+  const changeLang = (lng: Lang) => void i18n.changeLanguage(lng)
+
+  return (
+    <header className="relative z-20 flex h-12 shrink-0 items-center gap-4 border-b border-border bg-surface/90 px-3 backdrop-blur">
+      <div className="flex items-center gap-2">
+        <span className="grid h-6 w-6 place-items-center rounded bg-accent-soft text-accent">
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18" />
+          </svg>
+        </span>
+        <div className="leading-none">
+          <div className="text-[13px] font-semibold text-text-strong">{t('app.title')}</div>
+          <div className="mt-0.5 text-[10px] text-text-dim">{t('app.subtitle')}</div>
+        </div>
+      </div>
+
+      <nav className="ml-2 hidden items-center gap-1 md:flex">
+        <span className="rounded bg-accent-soft px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-accent">
+          {t('tabs.overview')}
+        </span>
+        <span className="rounded px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-text-dim">
+          {t('tabs.live')}
+        </span>
+      </nav>
+
+      <div className="ml-auto flex items-center gap-3">
+        <ApiStatus />
+
+        <label className="flex items-center gap-1.5 text-[11px] text-text-dim">
+          <span className="hidden sm:inline">{t('basemap.label')}</span>
+          <select
+            value={basemap}
+            onChange={(e) => setBasemap(e.target.value as BasemapId)}
+            className="rounded border border-border bg-surface-2 px-1.5 py-1 text-[11px] text-text outline-none focus:border-accent-dim"
+          >
+            <option value="maptiler">{t('basemap.maptiler')}</option>
+            <option value="osm">{t('basemap.osm')}</option>
+          </select>
+        </label>
+
+        <div className="flex overflow-hidden rounded border border-border">
+          {SUPPORTED_LANGS.map((lng) => (
+            <button
+              key={lng}
+              type="button"
+              onClick={() => changeLang(lng)}
+              className={`px-2 py-1 text-[11px] uppercase transition-colors ${
+                i18n.language === lng
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-text-dim hover:text-text'
+              }`}
+            >
+              {lng}
+            </button>
+          ))}
+        </div>
+      </div>
+    </header>
+  )
+}

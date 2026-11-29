@@ -1,0 +1,70 @@
+@import 'tailwindcss';
+
+/*
+ * Tema (theme) — referans paleti: koyu lacivert zemin + teal vurgu.
+ * Tüm renkler tek yerde. Görsel dili değiştirmek için sadece bu blok düzenlenir.
+ */
+@theme {
+  --color-bg: #070d17;
+  --color-surface: #0c1524;
+  --color-surface-2: #111d30;
+  --color-border: #1c2b42;
+  --color-border-strong: #26395a;
+
+  --color-text: #c9d6e6;
+  --color-text-dim: #7d8fa8;
+  --color-text-strong: #eaf2fb;
+
+  --color-accent: #2fd4c4;
+  --color-accent-dim: #1a8f86;
+  --color-accent-soft: #0d2c37;
+
+  --color-warn: #f5b44a;
+  --color-danger: #ef5f6b;
+  --color-ok: #58d68d;
+
+  --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* Cesium varsayılan widget'larını temaya yaklaştır */
+.cesium-viewer-bottom,
+.cesium-widget-credits {
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+/* İnce kaydırma çubuğu (scrollbar) */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 3px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}

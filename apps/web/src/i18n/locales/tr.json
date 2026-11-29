@@ -1,0 +1,63 @@
+{
+  "app": {
+    "title": "Interactive Globe",
+    "subtitle": "Veri üzerinden dünyayı keşfet"
+  },
+  "tabs": {
+    "overview": "GLOBAL OVERVIEW",
+    "live": "LIVE INTELLIGENCE"
+  },
+  "layers": {
+    "title": "Katmanlar",
+    "earthquakes": "Depremler",
+    "satellites": "Uydular",
+    "flights": "Uçuşlar",
+    "fires": "Yangınlar",
+    "weather": "Hava Durumu",
+    "outages": "İnternet Kesintileri"
+  },
+  "basemap": {
+    "label": "Harita Altlığı",
+    "maptiler": "Uydu (MapTiler)",
+    "osm": "Sokak (OSM)",
+    "fallback": "MapTiler anahtarı yok — OSM kullanılıyor"
+  },
+  "panels": {
+    "finance": {
+      "title": "Piyasalar",
+      "currencies": "Dövizler",
+      "crypto": "Kripto",
+      "commodities": "Emtialar"
+    },
+    "news": {
+      "title": "Dünyadan Haberler",
+      "empty": "Haber akışı Faz 1'de bağlanacak"
+    },
+    "briefing": {
+      "title": "AI Brifing",
+      "empty": "Brifing Faz 4'te bağlanacak"
+    }
+  },
+  "timeline": {
+    "live": "CANLI",
+    "history": "Tarih",
+    "placeholder": "Zaman yolculuğu Faz 2'de açılacak"
+  },
+  "status": {
+    "api": "API",
+    "online": "çevrimiçi",
+    "offline": "çevrimdışı",
+    "checking": "kontrol ediliyor"
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "error": "Bir hata oluştu",
+    "retry": "Tekrar dene",
+    "close": "Kapat",
+    "planned": "Planlandı"
+  },
+  "cursor": {
+    "lat": "Enlem",
+    "lon": "Boylam"
+  }
+}
