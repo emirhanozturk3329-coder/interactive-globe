@@ -5,9 +5,17 @@
 
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
+export type ApiMeta = {
+  servedAt: string
+  cached?: boolean
+  cachedAt?: string
+  source?: string
+  [key: string]: unknown
+}
+
 export type ApiEnvelope<T> = {
   data: T
-  meta: { servedAt: string } & Record<string, unknown>
+  meta: ApiMeta
 }
 
 export class ApiError extends Error {
@@ -34,6 +42,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiEnvelope
   return body as ApiEnvelope<T>
 }
 
+/* ---------- Sağlık (health) ---------- */
+
 export type Health = {
   status: string
   version: string
@@ -43,4 +53,72 @@ export type Health = {
 
 export function getHealth() {
   return request<Health>('/api/health')
+}
+
+/* ---------- Depremler (earthquakes) ---------- */
+
+export type Earthquake = {
+  id: string
+  mag: number
+  place: string
+  time: number
+  updated: number
+  lon: number
+  lat: number
+  depth: number
+  url: string
+}
+
+export function getEarthquakes(params: { from: number; to: number; minmag?: number; limit?: number }) {
+  const query = new URLSearchParams({
+    from: String(Math.round(params.from)),
+    to: String(Math.round(params.to)),
+    minmag: String(params.minmag ?? 2.5),
+    limit: String(params.limit ?? 800),
+  })
+  return request<Earthquake[]>(`/api/earthquakes?${query.toString()}`)
+}
+
+/* ---------- Uydular (satellites) ---------- */
+
+export type TleBlock = { name: string; line1: string; line2: string }
+export type TleResponse = { iss: TleBlock | null; tiangong: TleBlock | null }
+
+export function getTle() {
+  return request<TleResponse>('/api/orbit/tle')
+}
+
+/* ---------- Finans (finance) ---------- */
+
+export type Quote = {
+  symbol: string
+  label: string
+  value: number
+  changePct?: number
+}
+
+export type FinanceResponse = {
+  currencies: Quote[]
+  crypto: Quote[]
+  base: string
+  updatedAt: string
+}
+
+export function getFinance() {
+  return request<FinanceResponse>('/api/finance')
+}
+
+/* ---------- Haberler (news) ---------- */
+
+export type NewsItem = {
+  title: string
+  link: string
+  source: string
+  publishedAt: string | null
+}
+
+export type NewsTopic = 'world' | 'technology' | 'science'
+
+export function getNews(topic: NewsTopic) {
+  return request<NewsItem[]>(`/api/news?topic=${topic}`)
 }

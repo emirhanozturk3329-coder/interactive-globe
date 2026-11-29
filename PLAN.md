@@ -226,9 +226,24 @@ Yapılacak: Vite+React+TS kurulumu, Cesium entegrasyonu, Worker iskeleti, KV olu
 **Doğrulama:** `tsc -b` temiz, `npm run build` başarılı, `/api/health` → `{"status":"ok"}`.
 **Kalan:** `wrangler kv namespace create CACHE` ve `wrangler deploy` (Cloudflare hesabı gerekir) → Faz 1'de birlikte yapılacak.
 
-### Faz 1 — Çekirdek (3-4 gün)
+### Faz 1 — Çekirdek (3-4 gün) — ✅ TAMAM
 Yapılacak: GlobeView + entity katmanı, deprem katmanı, ISS/Tiangong, finans paneli, haber paneli, sol/sağ layout, **TR/EN dil geçişi altyapısı (`react-i18next`) ve dil seçici**.
 **Kabul:** Sayfa açıldığında dünya + en az 10 deprem noktası + ISS hareket ediyor + finans ve haber panelleri dolu; mobilde layout bozulmuyor; dil TR↔EN değiştiğinde tüm arayüz metinleri çevriliyor ve seçim sayfa yenilenince korunuyor; harita altlığı MapTiler↔OSM arasında canlı geçiyor, MapTiler key yoksa otomatik OSM açılıyor.
+
+**Gerçekleşen:**
+- Worker sağlayıcıları (providers): `usgs` (deprem), `celestrak` (TLE), `finance` (Frankfurter + CoinPaprika), `news` (BBC RSS).
+- `/api/earthquakes` (canlı/geçmiş pencere, 5 dk kova cache), `/api/orbit/tle` (1 sa), `/api/finance` (15 dk), `/api/news` (30 dk).
+- Arayüz: deprem noktaları (magnitüd renk/skalası + açıklama), ISS/Tiangong SGP4 ile canlı konum + yörünge izi, finans paneli, haber paneli, uydu durumu, magnitüd legend'i.
+- Harita altlığı **anahtarsız** üç kaynakla değiştirildi: Esri World Imagery (uydu), CARTO dark (koyu), OSM (sokak) — üst bardan canlı geçiş, seçim kalıcı.
+
+**Doğrulama (headless Chrome + ekran görüntüsü):** 67 deprem noktası çizildi, USD/TRY-EUR/TRY-GBP/JPY/BTC/ETH değerleri yüklendi, BBC haberleri listelendi, ISS+TIANGONG yörünge izleri göründü.
+
+**Plandan sapmalar (gerekçeli):**
+- MapTiler kullanılmadı: anahtarsız 403 döndürüyor, ücretsiz kota için hesap zorunlu. Yerine anahtarsız Esri/CARTO/OSM üçlüsü kondu — aynı işlev, sıfır kayıt.
+- CoinGecko/Kraken/Coinbase bu ağdan TLS hatası verdi → CoinPaprika'ya geçildi.
+- GNews yerine BBC RSS: günlük 100 istek sınırı yok.
+- `satellite.js` 7.x Vite 8 ile derlenmiyordu (WASM + top-level await) → 6.0.2'ye sabitlendi.
+- `vite-plugin-static-copy` dev modda dosya sunmuyordu → `scripts/copy-cesium.mjs` ile `public/cesiumStatic`'e kopyalama.
 
 ### Faz 2 — Zaman Yolculuğu (2 gün)
 Yapılacak: TimelineBar, `timeWindow` → API parametresi bağlantısı, replay animasyonu, canlı moda dönüş.

@@ -1,11 +1,10 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { viteStaticCopy } from 'vite-plugin-static-copy'
 
-// Cesium statik dosyaları (Assets, Workers, Widgets, ThirdParty) build çıktısına kopyalanır.
+// Cesium statik dosyaları (Assets, Workers, Widgets, ThirdParty) `public/cesiumStatic` altında durur.
+// `scripts/copy-cesium.mjs` bunları postinstall ve build öncesi kopyalar.
 // CESIUM_BASE_URL bu klasörü işaret eder; aksi halde Cesium runtime'da 404 verir.
-const cesiumSource = 'node_modules/cesium/Build/Cesium'
 const cesiumBaseUrl = 'cesiumStatic'
 
 // GitHub Pages alt yol desteği: repo adıyla yayınlanacaksa VITE_BASE_PATH ayarlanır.
@@ -13,18 +12,7 @@ const base = process.env.VITE_BASE_PATH ?? '/'
 
 export default defineConfig({
   base,
-  plugins: [
-    react(),
-    tailwindcss(),
-    viteStaticCopy({
-      targets: [
-        { src: `${cesiumSource}/ThirdParty`, dest: cesiumBaseUrl },
-        { src: `${cesiumSource}/Workers`, dest: cesiumBaseUrl },
-        { src: `${cesiumSource}/Assets`, dest: cesiumBaseUrl },
-        { src: `${cesiumSource}/Widgets`, dest: cesiumBaseUrl },
-      ],
-    }),
-  ],
+  plugins: [react(), tailwindcss()],
   define: {
     CESIUM_BASE_URL: JSON.stringify(`${base}${cesiumBaseUrl}`),
   },

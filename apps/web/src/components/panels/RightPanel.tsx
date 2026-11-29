@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useTle } from '../../hooks/useTle'
 import { useAppStore } from '../../stores/appStore'
+import { FinancePanel } from './FinancePanel'
+import { NewsPanel } from './NewsPanel'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -14,11 +17,45 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function EmptyState({ text }: { text: string }) {
+function SatellitesPanel() {
+  const { t } = useTranslation()
+  const { data, isLoading, isError } = useTle()
+  const on = useAppStore((s) => s.layers.satellites)
+
+  if (!on) return null
+
+  if (isLoading) return <div className="text-[11px] text-text-dim">{t('common.loading')}</div>
+
+  if (isError || !data) {
+    return (
+      <div className="rounded border border-dashed border-border px-2 py-3 text-center text-[11px] text-text-dim">
+        {t('common.error')}
+      </div>
+    )
+  }
+
+  const rows = [
+    { key: 'iss', label: 'ISS', present: Boolean(data.data.iss), color: '#7ee3ff' },
+    { key: 'tiangong', label: 'TIANGONG', present: Boolean(data.data.tiangong), color: '#f5b44a' },
+  ]
+
   return (
-    <div className="rounded border border-dashed border-border px-2 py-3 text-center text-[11px] text-text-dim">
-      {text}
-    </div>
+    <ul className="space-y-1">
+      {rows.map((row) => (
+        <li key={row.key} className="flex items-center gap-2 text-[11px]">
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ background: row.present ? row.color : 'transparent', border: '1px solid currentColor' }}
+          />
+          <span className={row.present ? 'text-text' : 'text-text-dim'}>{row.label}</span>
+          {!row.present && (
+            <span className="ml-auto text-[9px] uppercase tracking-wide text-text-dim">
+              {t('satellites.unavailable')}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -26,9 +63,6 @@ export function RightPanel() {
   const { t } = useTranslation()
   const visible = useAppStore((s) => s.ui.rightPanel)
   const togglePanel = useAppStore((s) => s.togglePanel)
-
-  const currenciesLabel = t('panels.finance.currencies')
-  const plannedLabel = t('common.planned')
 
   return (
     <aside
@@ -53,20 +87,21 @@ export function RightPanel() {
 
       <div className="scroll-thin flex-1 overflow-y-auto">
         <Section title={t('panels.briefing.title')}>
-          <EmptyState text={t('panels.briefing.empty')} />
-        </Section>
-
-        <Section title={t('panels.finance.title')}>
-          <div className="space-y-2">
-            <div className="text-[10px] uppercase tracking-wide text-text-dim">
-              {currenciesLabel}
-            </div>
-            <EmptyState text={plannedLabel} />
+          <div className="rounded border border-dashed border-border px-2 py-3 text-center text-[11px] text-text-dim">
+            {t('panels.briefing.empty')}
           </div>
         </Section>
 
+        <Section title={t('panels.finance.title')}>
+          <FinancePanel />
+        </Section>
+
+        <Section title={t('layers.satellites')}>
+          <SatellitesPanel />
+        </Section>
+
         <Section title={t('panels.news.title')}>
-          <EmptyState text={t('panels.news.empty')} />
+          <NewsPanel />
         </Section>
       </div>
     </aside>

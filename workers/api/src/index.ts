@@ -1,11 +1,17 @@
+import { withCache } from './cache'
 import { corsPreflight, fail, json, ok } from './http'
+import { fetchTleSet } from './providers/celestrak'
+import { fetchFinance } from './providers/finance'
+import { fetchNews, type NewsTopic } from './providers/news'
+import { fetchEarthquakes } from './providers/usgs'
 
 export interface Env {
   CACHE?: KVNamespace
   ENVIRONMENT?: string
 }
 
-const VERSION = '0.1.0'
+const VERSION = '0.2.0'
+const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request }
 
@@ -13,6 +19,17 @@ type Route = {
   method: 'GET' | 'POST'
   path: string
   handler: (ctx: Ctx) => Promise<Response>
+}
+
+/** Sorgu parametresini sayiya cevirir; gecersizse varsayilana doner. */
+function num(value: string | null, fallback: number): number {
+  if (!value) return fallback
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : fallback
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
 }
 
 const routes: Route[] = [
@@ -27,14 +44,83 @@ const routes: Route[] = [
         cache: env.CACHE ? 'kv' : 'disabled',
       }),
   },
+
+  {
+    method: 'GET',
+    path: '/api/earthquakes',
+    handler: async ({ env, url }) => {
+      const now = Date.now()
+      const from = num(url.searchParams.get('from'), now - DAY)
+      const to = num(url.searchParams.get('to'), now)
+      const minmag = clamp(num(url.searchParams.get('minmag'), 2.5), 0, 10)
+      const limit = clamp(num(url.searchParams.get('limit'), 800), 1, 2000)
+
+      if (to <= from) return fail('Gecersiz zaman araligi (invalid time range).', 400)
+
+      // Canli pencere: 5 dakikalik kovaya yuvarlanir ki tum kullanicilar ayni cache'i paylassin.
+      const isLive = now - to < 10 * 60 * 1000
+      const bucket = 5 * 60 * 1000
+      const keyFrom = isLive ? Math.floor(from / bucket) * bucket : from
+      const keyTo = isLive ? Math.floor(to / bucket) * bucket : to
+      const ttl = isLive ? 300 : 3600
+
+      const result = await withCache(env.CACHE, `eq:${keyFrom}:${keyTo}:${minmag}:${limit}`, ttl, () =>
+        fetchEarthquakes({ from, to, minmag, limit }),
+      )
+
+      return ok(result.value, {
+        source: 'USGS',
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+        window: { from, to },
+        minmag,
+      })
+    },
+  },
+
+  {
+    method: 'GET',
+    path: '/api/orbit/tle',
+    handler: async ({ env }) => {
+      const result = await withCache(env.CACHE, 'tle:v1', 3600, fetchTleSet)
+      return ok(result.value, { source: 'CelesTrak', cached: result.cached, cachedAt: result.cachedAt })
+    },
+  },
+
+  {
+    method: 'GET',
+    path: '/api/finance',
+    handler: async ({ env }) => {
+      const result = await withCache(env.CACHE, 'finance:v2', 900, fetchFinance)
+      return ok(result.value, {
+        source: 'Frankfurter + CoinPaprika',
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
+
+  {
+    method: 'GET',
+    path: '/api/news',
+    handler: async ({ env, url }) => {
+      const raw = url.searchParams.get('topic') ?? 'world'
+      const topic: NewsTopic =
+        raw === 'technology' || raw === 'science' ? raw : 'world'
+
+      const result = await withCache(env.CACHE, `news:${topic}:v1`, 1800, () => fetchNews(topic))
+      return ok(result.value, {
+        source: 'RSS',
+        topic,
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
 ]
 
-// Henüz yazılmamış uç noktalar (endpoint). Faz 1+ için sözleşme burada görünür.
+// Faz 2+ icin planlanan uc noktalar (endpoint) — sozlesme burada gorunur.
 const PLANNED = [
-  '/api/earthquakes',
-  '/api/orbit/tle',
-  '/api/finance',
-  '/api/news',
   '/api/layers/flights',
   '/api/layers/fires',
   '/api/layers/weather',
@@ -57,9 +143,9 @@ export default {
       }
 
       if (PLANNED.includes(url.pathname)) {
-        return fail('Bu uç nokta (endpoint) henüz hazır değil.', 501, {
+        return fail('Bu uc nokta (endpoint) henuz hazir degil.', 501, {
           path: url.pathname,
-          plan: 'Faz 1+',
+          plan: 'Faz 2+',
         })
       }
 
@@ -73,7 +159,7 @@ export default {
         })
       }
 
-      return fail('Bulunamadı (not found).', 404, { path: url.pathname })
+      return fail('Bulunamadi (not found).', 404, { path: url.pathname })
     } catch (error) {
       return fail(error instanceof Error ? error.message : 'Bilinmeyen hata', 500)
     }

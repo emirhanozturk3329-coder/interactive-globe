@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type BasemapId = 'maptiler' | 'osm'
+export type BasemapId = 'satellite' | 'dark' | 'street'
 
 export type LayerId = 'earthquakes' | 'satellites' | 'flights' | 'fires' | 'weather' | 'outages'
 
@@ -24,7 +24,7 @@ export type AppState = {
 export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
-      basemap: 'maptiler',
+      basemap: 'satellite',
       layers: {
         earthquakes: true,
         satellites: true,

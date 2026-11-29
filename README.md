@@ -9,8 +9,8 @@ Ayrıntılı yol haritası: [`PLAN.md`](./PLAN.md)
 | Faz | İçerik | Durum |
 | --- | --- | --- |
 | 0 | İskelet (Vite + Cesium + Worker + i18n + tema) | ✅ tamam |
-| 1 | Çekirdek: deprem, uydular, finans, haber | ⏳ sırada |
-| 2 | Zaman yolculuğu | — |
+| 1 | Çekirdek: deprem, uydular, finans, haber | ✅ tamam |
+| 2 | Zaman yolculuğu | ⏳ sırada |
 | 3 | Ek veri katmanları | — |
 | 4 | AI brifing + doğal dil sorgu | — |
 | 5 | Watchlist + PWA | — |

@@ -4,25 +4,45 @@ import * as Cesium from 'cesium'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useEarthquakes } from '../hooks/useEarthquakes'
+import { useTle } from '../hooks/useTle'
+import { createEarthquakeLayer, type EarthquakeLayer } from '../layers/earthquakes'
+import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 
-const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_KEY as string | undefined
-
-export const hasMaptilerKey = Boolean(MAPTILER_KEY)
-
+/**
+ * Harita altlıkları (base maps).
+ *
+ * Üçü de anahtarsız (keyless) çalışır — API anahtarı veya üyelik gerekmez:
+ *  - satellite : Esri World Imagery (gerçek uydu görüntüsü)
+ *  - dark      : CARTO dark matter (referans arayüzdeki koyu tema)
+ *  - street    : OpenStreetMap standart
+ *
+ * Not: MapTiler kullanılmıyor çünkü anahtar olmadan 403 döndürüyor. İleride
+ * anahtar eklenirse buraya bir seçenek olarak eklenebilir.
+ */
 function createImageryProvider(basemap: BasemapId): Cesium.ImageryProvider {
-  if (basemap === 'maptiler' && MAPTILER_KEY) {
+  if (basemap === 'dark') {
     return new Cesium.UrlTemplateImageryProvider({
-      url: `https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`,
-      credit: new Cesium.Credit('© MapTiler © OpenStreetMap contributors'),
-      maximumLevel: 18,
+      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+      subdomains: ['a', 'b', 'c', 'd'],
+      credit: new Cesium.Credit('© OpenStreetMap contributors, © CARTO'),
+      maximumLevel: 19,
     })
   }
 
-  // Yedek (fallback): OpenStreetMap raster karoları.
+  if (basemap === 'street') {
+    return new Cesium.UrlTemplateImageryProvider({
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      credit: new Cesium.Credit('© OpenStreetMap contributors'),
+      maximumLevel: 19,
+    })
+  }
+
+  // Dikkat: Esri şablonunda sıra {z}/{y}/{x} — Cesium {x}{y}{z} yer tutucularını destekler.
   return new Cesium.UrlTemplateImageryProvider({
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    credit: new Cesium.Credit('© OpenStreetMap contributors'),
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
     maximumLevel: 19,
   })
 }
@@ -33,11 +53,18 @@ export function GlobeView() {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<Cesium.Viewer | null>(null)
+  const quakeLayerRef = useRef<EarthquakeLayer | null>(null)
+  const satLayerRef = useRef<SatelliteLayer | null>(null)
   const [cursor, setCursor] = useState<Cursor>(null)
 
   const basemap = useAppStore((s) => s.basemap)
+  const quakeVisible = useAppStore((s) => s.layers.earthquakes)
+  const satVisible = useAppStore((s) => s.layers.satellites)
 
-  // Viewer yalnızca bir kez oluşturulur.
+  const earthquakes = useEarthquakes()
+  const tle = useTle()
+
+  // Viewer ve katmanlar yalnızca bir kez oluşturulur.
   useEffect(() => {
     if (!containerRef.current) return
 
@@ -65,6 +92,9 @@ export function GlobeView() {
       destination: Cesium.Cartesian3.fromDegrees(28, 39, 14_000_000),
     })
 
+    quakeLayerRef.current = createEarthquakeLayer(viewer)
+    satLayerRef.current = createSatelliteLayer(viewer)
+
     // İmleç koordinatları (imleç hareket ettikçe sol altta gösterilir).
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
     handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
@@ -84,6 +114,10 @@ export function GlobeView() {
 
     return () => {
       handler.destroy()
+      quakeLayerRef.current?.destroy()
+      satLayerRef.current?.destroy()
+      quakeLayerRef.current = null
+      satLayerRef.current = null
       if (!viewer.isDestroyed()) viewer.destroy()
       viewerRef.current = null
     }
@@ -97,6 +131,27 @@ export function GlobeView() {
     viewer.imageryLayers.addImageryProvider(createImageryProvider(basemap))
   }, [basemap])
 
+  // Deprem verisi değişince entity'leri güncelle.
+  useEffect(() => {
+    if (!quakeLayerRef.current || !earthquakes.data) return
+    quakeLayerRef.current.update(earthquakes.data.data)
+  }, [earthquakes.data])
+
+  // TLE değişince uydu entity'lerini kur.
+  useEffect(() => {
+    if (!satLayerRef.current || !tle.data) return
+    satLayerRef.current.update(tle.data.data)
+  }, [tle.data])
+
+  // Katman anahtarları.
+  useEffect(() => {
+    quakeLayerRef.current?.setVisible(quakeVisible)
+  }, [quakeVisible])
+
+  useEffect(() => {
+    satLayerRef.current?.setVisible(satVisible)
+  }, [satVisible])
+
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
@@ -105,18 +160,28 @@ export function GlobeView() {
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded border border-border bg-surface/80 px-2 py-1 font-mono text-[11px] text-text-dim backdrop-blur">
         {cursor ? (
           <>
-            {cursor.lat.toFixed(2)}° N · {cursor.lon.toFixed(2)}° E
+            {Math.abs(cursor.lat).toFixed(2)}° {cursor.lat >= 0 ? 'N' : 'S'} ·{' '}
+            {Math.abs(cursor.lon).toFixed(2)}° {cursor.lon >= 0 ? 'E' : 'W'}
           </>
         ) : (
-          <span className="opacity-70">{t('cursor.lat')} / {t('cursor.lon')}</span>
+          <span className="opacity-70">
+            {t('cursor.lat')} / {t('cursor.lon')}
+          </span>
         )}
       </div>
 
-      {!hasMaptilerKey && basemap === 'maptiler' && (
-        <div className="pointer-events-none absolute bottom-3 right-3 z-10 rounded border border-warn/40 bg-surface/85 px-2 py-1 text-[11px] text-warn backdrop-blur">
-          {t('basemap.fallback')}
-        </div>
-      )}
+      {/* Veri durumu */}
+      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-border bg-surface/80 px-2 py-1 text-[11px] text-text-dim backdrop-blur">
+        {earthquakes.isLoading ? (
+          <span>{t('common.loading')}</span>
+        ) : earthquakes.isError ? (
+          <span className="text-warn">{t('common.error')}</span>
+        ) : (
+          <span>
+            {t('layers.earthquakes')}: {earthquakes.data?.data.length ?? 0}
+          </span>
+        )}
+      </div>
     </div>
   )
 }
