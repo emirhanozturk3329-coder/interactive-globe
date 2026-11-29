@@ -65,5 +65,18 @@
   },
   "legend": {
     "magnitude": "Magnitude"
+  },
+  "summary": {
+    "title": "Earthquake Summary",
+    "unit": "earthquakes (last 24h)",
+    "distribution": "Magnitude distribution",
+    "largest": "Largest",
+    "latest": "Latest",
+    "flyHint": "Fly to this earthquake",
+    "avgDepth": "Average depth",
+    "depthSplit": "Depth split",
+    "shallow": "shallow",
+    "deep": "deep",
+    "empty": "No earthquakes in this window"
   }
 }

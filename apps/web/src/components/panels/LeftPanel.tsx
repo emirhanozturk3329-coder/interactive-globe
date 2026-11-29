@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { useAppStore, type LayerId } from '../../stores/appStore'
+import { EarthquakeSummary } from './EarthquakeSummary'
 
 const LAYER_ORDER: LayerId[] = [
   'earthquakes',
@@ -78,35 +79,20 @@ export function LeftPanel() {
         </button>
       </div>
 
-      <div className="scroll-thin flex-1 space-y-0.5 overflow-y-auto p-2">
+      <div className="shrink-0 space-y-0.5 p-2">
         {LAYER_ORDER.map((layer) => (
           <LayerRow key={layer} layer={layer} />
         ))}
       </div>
 
-      <div className="border-t border-border px-3 py-2">
-        <div className="mb-1 text-[9px] uppercase tracking-wide text-text-dim">
-          {t('legend.magnitude')}
+      <div className="scroll-thin min-h-0 flex-1 overflow-y-auto border-t border-border px-3 py-2">
+        <div className="mb-1.5 text-[9px] uppercase tracking-wide text-text-dim">
+          {t('summary.title')}
         </div>
-        <div className="space-y-0.5">
-          {[
-            { label: '6.0+', color: '#ef5f6b' },
-            { label: '5.0+', color: '#f5754a' },
-            { label: '4.0+', color: '#f5b44a' },
-            { label: '< 4.0', color: '#2fd4c4' },
-          ].map((item) => (
-            <div key={item.label} className="flex items-center gap-1.5">
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: item.color }}
-              />
-              <span className="font-mono text-[10px] text-text-dim">{item.label}</span>
-            </div>
-          ))}
-        </div>
+        <EarthquakeSummary />
       </div>
 
-      <div className="border-t border-border px-3 py-2 text-[10px] text-text-dim">
+      <div className="shrink-0 border-t border-border px-3 py-1.5 text-[9px] text-text-dim">
         {t('timeline.placeholder')}
       </div>
     </aside>

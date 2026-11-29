@@ -64,6 +64,19 @@
     "unavailable": "TLE alınamadı"
   },
   "legend": {
-    "magnitude": "Büyüklük (magnitüd)"
+    "magnitude": "Magnitude"
+  },
+  "summary": {
+    "title": "Deprem Özeti",
+    "unit": "deprem (son 24 saat)",
+    "distribution": "Büyüklük dağılımı",
+    "largest": "En büyük",
+    "latest": "En son",
+    "flyHint": "Haritada bu depreme git",
+    "avgDepth": "Ortalama derinlik",
+    "depthSplit": "Derinlik dağılımı",
+    "shallow": "sığ",
+    "deep": "derin",
+    "empty": "Bu zaman aralığında deprem yok"
   }
 }

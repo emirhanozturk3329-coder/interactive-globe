@@ -8,6 +8,7 @@ import { useEarthquakes } from '../hooks/useEarthquakes'
 import { useTle } from '../hooks/useTle'
 import { createEarthquakeLayer, type EarthquakeLayer } from '../layers/earthquakes'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
+import { registerCamera } from '../lib/camera'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 
 /**
@@ -94,6 +95,7 @@ export function GlobeView() {
 
     quakeLayerRef.current = createEarthquakeLayer(viewer)
     satLayerRef.current = createSatelliteLayer(viewer)
+    registerCamera(viewer)
 
     // İmleç koordinatları (imleç hareket ettikçe sol altta gösterilir).
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
@@ -114,6 +116,7 @@ export function GlobeView() {
 
     return () => {
       handler.destroy()
+      registerCamera(null)
       quakeLayerRef.current?.destroy()
       satLayerRef.current?.destroy()
       quakeLayerRef.current = null
@@ -170,18 +173,12 @@ export function GlobeView() {
         )}
       </div>
 
-      {/* Veri durumu */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-border bg-surface/80 px-2 py-1 text-[11px] text-text-dim backdrop-blur">
-        {earthquakes.isLoading ? (
-          <span>{t('common.loading')}</span>
-        ) : earthquakes.isError ? (
-          <span className="text-warn">{t('common.error')}</span>
-        ) : (
-          <span>
-            {t('layers.earthquakes')}: {earthquakes.data?.data.length ?? 0}
-          </span>
-        )}
-      </div>
+      {/* Veri kaynağı bilgisi (sayı artık sol paneldeki özette) */}
+      {earthquakes.isError && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-warn/40 bg-surface/85 px-2 py-1 text-[11px] text-warn backdrop-blur">
+          {t('common.error')}
+        </div>
+      )}
     </div>
   )
 }
