@@ -5,6 +5,9 @@ node_modules/
 dist/
 .dryrun/
 
+# Cesium statik dosyaları — `scripts/copy-cesium.mjs` (postinstall) tarafından üretilir
+apps/web/public/cesiumStatic/
+
 # Yerel ortam değişkenleri (environment variables) — asla commit edilmez
 .env
 .env.local
