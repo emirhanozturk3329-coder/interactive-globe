@@ -127,15 +127,17 @@ interactive-globe/
 ├── workers/
 │   └── api/
 │       ├── src/index.ts          # router
-│       ├── src/providers/        # usgs.ts, opensky.ts, firms.ts, groq.ts ...
-│       ├── src/cache.ts
+│       ├── src/http.ts           # JSON zarfları + CORS
+│       ├── src/cache.ts          # KV önbellek yardımcısı
+│       ├── src/providers/        # usgs.ts, opensky.ts, firms.ts, groq.ts ... (Faz 1+)
 │       └── wrangler.toml
-├── packages/
-│   └── shared-types/             # frontend+worker ortak tipler
 ├── .github/workflows/deploy.yml
+├── .gitattributes
 ├── PLAN.md                       # bu dosya
 └── README.md
 ```
+
+> **Not:** `packages/shared-types` (arayüz ve Worker'ın ortak tipleri) henüz oluşturulmadı; tek tüketici olduğu için erken soyutlama sayılır. Worker birden fazla provider'a ayrıldığında açılacak.
 
 ---
 
@@ -216,9 +218,13 @@ Tek `timeWindow` tüm katmanları yönetir → Zaman Yolculuğu tek noktadan ça
 
 ## 9. Faz Planı ve Kabul Kriterleri
 
-### Faz 0 — İskelet (½ gün)
+### Faz 0 — İskelet (½ gün) — ✅ TAMAM
 Yapılacak: Vite+React+TS kurulumu, Cesium entegrasyonu, Worker iskeleti, KV oluşturma, GitHub Pages workflow.
 **Kabul:** `npm run dev` → boş dünya döner; `wrangler deploy` → `/api/health` 200 döner; `main`'e push → GitHub Pages'te site açılır.
+
+**Gerçekleşen:** Vite 8 + React 19 + TS kuruldu; Cesium static asset kopyalama (`vite-plugin-static-copy`) yapıldı; Tailwind v4 + `@theme` ile koyu lacivert/teal palet; `react-i18next` ile TR/EN + dil seçici; Zustand store (basemap, katmanlar, zaman penceresi); Worker `/api/health` + KV cache yardımcısı; GitHub Pages workflow; git deposu ilk commit.
+**Doğrulama:** `tsc -b` temiz, `npm run build` başarılı, `/api/health` → `{"status":"ok"}`.
+**Kalan:** `wrangler kv namespace create CACHE` ve `wrangler deploy` (Cloudflare hesabı gerekir) → Faz 1'de birlikte yapılacak.
 
 ### Faz 1 — Çekirdek (3-4 gün)
 Yapılacak: GlobeView + entity katmanı, deprem katmanı, ISS/Tiangong, finans paneli, haber paneli, sol/sağ layout, **TR/EN dil geçişi altyapısı (`react-i18next`) ve dil seçici**.
