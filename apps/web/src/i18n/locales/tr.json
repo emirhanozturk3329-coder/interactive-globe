@@ -88,5 +88,17 @@
   "satellites": {
     "unavailable": "TLE alınamadı",
     "liveOnly": "Uydular yalnızca canlı modda gösterilir (TLE verisi bugüne ait)."
+  },
+  "quake": {
+    "magnitude": "Büyüklük",
+    "time": "Zaman",
+    "depth": "Derinlik",
+    "depth_shallow": "sığ",
+    "depth_intermediate": "orta",
+    "depth_deep": "derin",
+    "coords": "Koordinat",
+    "id": "Kayıt no",
+    "zoomCloser": "Daha yakın",
+    "hint": "Bir deprem noktasına tıklayın → ayrıntılar"
   }
 }

@@ -91,6 +91,10 @@ export function LeftPanel() {
         </div>
         <EarthquakeSummary />
       </div>
+
+      <div className="shrink-0 border-t border-border px-3 py-1.5 text-[9px] leading-snug text-text-dim">
+        {t('quake.hint')}
+      </div>
     </aside>
   )
 }

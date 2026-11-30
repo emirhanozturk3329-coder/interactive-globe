@@ -1,15 +1,17 @@
 ﻿import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+import type { Earthquake } from '../services/api'
+
 export type BasemapId = 'satellite' | 'dark' | 'street'
 
 export type LayerId = 'earthquakes' | 'satellites' | 'flights' | 'fires' | 'weather' | 'outages'
 
 /**
  * Zaman penceresi.
- * - `live`: pencere "ÅŸimdi"ye sabit, canlÄ± yenilenir.
- * - `center`: geÃ§miÅŸ modda seÃ§ilen an (ms). `live` iken kullanÄ±lmaz.
- * - `spanDays`: pencerenin geniÅŸliÄŸi (gÃ¼n). Merkez Â± span/2.
+ * - `live`: pencere "şimdi"ye sabit, canlı yenilenir.
+ * - `center`: geçmiş modda seçilen an (ms). `live` iken kullanılmaz.
+ * - `spanDays`: pencerenin genişliği (gün). Merkez ± span/2.
  */
 export type TimeWindow = {
   from: number
@@ -21,10 +23,10 @@ export type TimeWindow = {
 
 const DAY = 24 * 60 * 60 * 1000
 
-/** Zaman yolculuÄŸu menzilinin baÅŸlangÄ±cÄ±: 1 Ocak 1970. */
+/** Zaman yolculuğu menzilinin başlangıcı: 1 Ocak 1970. */
 export const HISTORY_START = Date.UTC(1970, 0, 1)
 
-/** GeÃ§miÅŸ pencerede uydu yÃ¶rÃ¼ngesi gÃ¼venilir sayÄ±lan mesafe (TLE epoch'u bugÃ¼ne ait). */
+/** Geçmiş pencerede uydu yörüngesi güvenilir sayılan mesafe (TLE epoch'u bugüne ait). */
 export const SATELLITE_MAX_AGE_DAYS = 30
 
 export const SPAN_PRESETS = [
@@ -34,7 +36,7 @@ export const SPAN_PRESETS = [
   { days: 365, key: 'span1y' },
 ] as const
 
-/** Merkez + geniÅŸlikten pencere Ã¼retir. */
+/** Merkez + genişlikten pencere üretir. */
 export function windowFromCenter(center: number, spanDays: number, live = false): TimeWindow {
   const half = (spanDays * DAY) / 2
   return {
@@ -46,28 +48,33 @@ export function windowFromCenter(center: number, spanDays: number, live = false)
   }
 }
 
-/** "Åimdi" penceresi. */
+/** "Şimdi" penceresi. */
 export function liveWindow(spanDays = 1): TimeWindow {
   const now = Date.now()
   return { from: now - spanDays * DAY, to: now, live: true, center: now, spanDays }
 }
+
+/** Haritada/havuzda seçili olan deprem. */
+export type SelectedQuake = Earthquake | null
 
 export type AppState = {
   basemap: BasemapId
   layers: Record<LayerId, boolean>
   timeWindow: TimeWindow
   ui: { leftPanel: boolean; rightPanel: boolean }
+  selectedQuake: SelectedQuake
 
   setBasemap: (basemap: BasemapId) => void
   toggleLayer: (layer: LayerId) => void
   setTimeWindow: (window: Partial<TimeWindow>) => void
-  /** GeÃ§miÅŸte bir ana git (canlÄ± moddan Ã§Ä±kar). */
+  /** Geçmişte bir ana git (canlı moddan çıkar). */
   travelTo: (center: number) => void
-  /** Pencerenin geniÅŸliÄŸini deÄŸiÅŸtir; canlÄ± moddaysa "ÅŸimdi"ye gÃ¶re yeniden hesaplanÄ±r. */
+  /** Pencerenin genişliğini değiştir; canlı moddaysa "şimdi"ye göre yeniden hesaplanır. */
   setSpan: (spanDays: number) => void
-  /** CanlÄ± moda dÃ¶n. */
+  /** Canlı moda dön. */
   goLive: () => void
   togglePanel: (panel: 'leftPanel' | 'rightPanel') => void
+  setSelectedQuake: (quake: SelectedQuake) => void
 }
 
 export const useAppStore = create<AppState>()(
@@ -84,6 +91,7 @@ export const useAppStore = create<AppState>()(
       },
       timeWindow: liveWindow(1),
       ui: { leftPanel: true, rightPanel: true },
+      selectedQuake: null,
 
       setBasemap: (basemap) => set({ basemap }),
       toggleLayer: (layer) =>
@@ -94,7 +102,8 @@ export const useAppStore = create<AppState>()(
       travelTo: (center) => {
         const { spanDays } = get().timeWindow
         const clamped = Math.min(center, Date.now())
-        set({ timeWindow: windowFromCenter(clamped, spanDays, false) })
+        // Zaman değişince seçili deprem artık pencerede olmayabilir.
+        set({ timeWindow: windowFromCenter(clamped, spanDays, false), selectedQuake: null })
       },
 
       setSpan: (spanDays) => {
@@ -102,17 +111,17 @@ export const useAppStore = create<AppState>()(
         set({ timeWindow: windowFromCenter(live ? Date.now() : center, spanDays, live) })
       },
 
-      goLive: () => set({ timeWindow: liveWindow(get().timeWindow.spanDays) }),
+      goLive: () => set({ timeWindow: liveWindow(get().timeWindow.spanDays), selectedQuake: null }),
 
       togglePanel: (panel) =>
         set((state) => ({ ui: { ...state.ui, [panel]: !state.ui[panel] } })),
+
+      setSelectedQuake: (quake) => set({ selectedQuake: quake }),
     }),
     {
       name: 'globe.state',
-      // YalnÄ±zca kalÄ±cÄ± olmasÄ± gereken alanlar saklanÄ±r (zaman penceresi her aÃ§Ä±lÄ±ÅŸta tazelenir).
+      // Yalnızca kalıcı olması gereken alanlar saklanır; pencere ve seçim her açılışta sıfırlanır.
       partialize: (state) => ({ basemap: state.basemap, layers: state.layers }),
     },
   ),
 )
-
-

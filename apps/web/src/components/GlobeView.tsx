@@ -9,7 +9,9 @@ import { useTle } from '../hooks/useTle'
 import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { flyToPoint, registerCamera } from '../lib/camera'
+import type { Earthquake } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
+import { QuakeDetailCard } from './QuakeDetailCard'
 
 /**
  * Harita altlıkları (base maps).
@@ -56,6 +58,8 @@ export function GlobeView() {
   const viewerRef = useRef<Cesium.Viewer | null>(null)
   const quakeLayerRef = useRef<EarthquakeLayer | null>(null)
   const satLayerRef = useRef<SatelliteLayer | null>(null)
+  // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
+  const quakesRef = useRef<Earthquake[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
 
   const basemap = useAppStore((s) => s.basemap)
@@ -130,20 +134,28 @@ export function GlobeView() {
         typeof pickedId === 'string' && pickedId.startsWith(QUAKE_ID_PREFIX) ? 'pointer' : ''
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
-    // Deprem noktasına tıkla -> kamerayı oraya uçur.
+    // Deprem noktasına tıkla -> detay panelini aç + kamerayı oraya uçur.
     handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
       const picked = viewer.scene.pick(click.position) as { id?: Cesium.Entity } | undefined
       const entity = picked?.id
       const id = entity?.id
-      if (!entity || typeof id !== 'string' || !id.startsWith(QUAKE_ID_PREFIX)) return
 
-      // Konumu entity'nin verisinden al (property bag), böylece saat/kamera durumundan bağımsız.
-      const props = entity.properties
-      const lon = props?.lon?.getValue(viewer.clock.currentTime)
-      const lat = props?.lat?.getValue(viewer.clock.currentTime)
-      if (typeof lon !== 'number' || typeof lat !== 'number') return
+      // Boş alana tıklama: seçimi temizle.
+      if (!entity || typeof id !== 'string' || !id.startsWith(QUAKE_ID_PREFIX)) {
+        useAppStore.getState().setSelectedQuake(null)
+        quakeLayerRef.current?.setSelected(null)
+        return
+      }
 
-      flyToPoint(lon, lat, 900_000, 1.4)
+      // Entity'de yalnızca konum/magnitüd var; tam kayıt (yer adı, USGS linki) veri
+      // listesinde durur. id -> kayıt eşleşmesi oradan yapılır.
+      const quakeId = id.slice(QUAKE_ID_PREFIX.length)
+      const quake = quakesRef.current.find((q) => q.id === quakeId)
+      if (!quake) return
+
+      useAppStore.getState().setSelectedQuake(quake)
+      quakeLayerRef.current?.setSelected(id)
+      flyToPoint(quake.lon, quake.lat, 900_000, 1.4)
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
 
     viewerRef.current = viewer
@@ -178,7 +190,20 @@ export function GlobeView() {
   // Deprem verisi değişince entity'leri güncelle.
   useEffect(() => {
     if (!quakeLayerRef.current || !earthquakes.data) return
-    quakeLayerRef.current.update(earthquakes.data.data)
+    const items = earthquakes.data.data
+    quakesRef.current = items
+    quakeLayerRef.current.update(items)
+
+    // Yenileme sonrası seçimi koru; kayıt pencereden düştüyse seçimi temizle.
+    const selected = useAppStore.getState().selectedQuake
+    if (selected) {
+      const stillThere = items.find((q) => q.id === selected.id)
+      if (stillThere) {
+        quakeLayerRef.current.setSelected(`${QUAKE_ID_PREFIX}${selected.id}`)
+      } else {
+        useAppStore.getState().setSelectedQuake(null)
+      }
+    }
   }, [earthquakes.data])
 
   // TLE değişince uydu entity'lerini kur.
@@ -220,6 +245,9 @@ export function GlobeView() {
           {t('common.error')}
         </div>
       )}
+
+      {/* Seçili depremin ayrıntıları */}
+      <QuakeDetailCard />
     </div>
   )
 }

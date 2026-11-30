@@ -88,5 +88,17 @@
   "satellites": {
     "unavailable": "TLE unavailable",
     "liveOnly": "Satellites are shown in live mode only (TLE data is current-epoch)."
+  },
+  "quake": {
+    "magnitude": "Magnitude",
+    "time": "Time",
+    "depth": "Depth",
+    "depth_shallow": "shallow",
+    "depth_intermediate": "intermediate",
+    "depth_deep": "deep",
+    "coords": "Coordinates",
+    "id": "Event ID",
+    "zoomCloser": "Zoom closer",
+    "hint": "Click an earthquake dot → details"
   }
 }

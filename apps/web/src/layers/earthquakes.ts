@@ -24,6 +24,8 @@ export const QUAKE_ID_PREFIX = 'eq-'
 export type EarthquakeLayer = {
   update: (items: Earthquake[]) => void
   setVisible: (visible: boolean) => void
+  /** Seçili depremi görsel olarak öne çıkarır (büyütür + halka). */
+  setSelected: (entityId: string | null) => void
   destroy: () => void
 }
 
@@ -75,6 +77,25 @@ export function createEarthquakeLayer(viewer: Cesium.Viewer): EarthquakeLayer {
 
     setVisible(visible) {
       dataSource.show = visible
+    },
+
+    setSelected(entityId) {
+      for (const entity of dataSource.entities.values) {
+        const mag = entity.properties?.mag?.getValue(Cesium.JulianDate.now())
+        const base = magnitudeStyle(typeof mag === 'number' ? mag : 0)
+        const isSelected = entityId !== null && entity.id === entityId
+
+        // Cesium tip tanımı bu alanlarda Property ister; ham değerler ConstantProperty ile sarılır.
+        if (entity.point) {
+          entity.point.pixelSize = new Cesium.ConstantProperty(
+            isSelected ? base.size * 1.9 : base.size,
+          )
+          entity.point.outlineWidth = new Cesium.ConstantProperty(isSelected ? 3 : 1.5)
+          entity.point.outlineColor = new Cesium.ConstantProperty(
+            isSelected ? Cesium.Color.WHITE.withAlpha(0.9) : base.color.withAlpha(0.35),
+          )
+        }
+      }
     },
 
     destroy() {
