@@ -265,6 +265,13 @@ Yapılacak: TimelineBar, `timeWindow` → API parametresi bağlantısı, replay 
 2. Deprem noktaları yakınlaştırınca kayıyordu: `disableDepthTestDistance = Infinity` kürenin arkasındaki noktaları önden gösteriyordu. `globe.depthTestAgainstTerrain = true` + `disableDepthTestDistance = 0` + `CLAMP_TO_GROUND` ile noktalar yüzeye kilitlendi.
 3. Noktalara tıklama yoktu. `LEFT_CLICK` işleyicisi eklendi: deprem noktasına tıklayınca kamera oraya uçuyor (900 km yükseklik, 1.4 sn); fare nokta üzerindeyken imleç "pointer" oluyor. Aynı sorun uydu nokta/etiketlerinde de giderildi.
 
+### Faz 2b — Deprem Detay Kartı — ✅ TAMAM
+Yapılacak: noktaya tıklanınca ayrıntı kartı; seçili noktanın görsel vurgusu; boş alana tıklayınca kapanma.
+**Kabul:** Karta magnitüd, yer, tam zaman (göreli zamanla), derinlik + sınıfı (sığ/orta/derin), koordinat, USGS kayıt no ve bağlantı gelir; seçili nokta büyür + beyaz halka alır; canlı yenilemede seçim korunur, kayıt pencereden düşerse temizlenir.
+
+**Gerçekleşen:** `QuakeDetailCard` bileşeni haritanın sağ üstünde yüzer. Magnitüd rozeti harita paletiyle aynı renk. İki eylem düğmesi: **Daha yakın** (400 km'ye uçar) ve **USGS ↗** (yeni sekmede olay sayfası). Sol panele "Bir deprem noktasına tıklayın → ayrıntılar" ipucu eklendi.
+**Ek düzeltme:** Zaman değişince (scrubber/CANLI) seçim otomatik temizlenir — artık pencerede olmayan bir kaydın kartı açık kalmaz.
+
 ### Faz 3 — Veri Katmanları (2-3 gün)
 Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
 **Kabul:** 4 katman bağımsız açılıp kapanıyor; her biri kendi TTL'iyle cache'leniyor; 4 katman açıkken FPS ≥ 30 (masaüstü).
