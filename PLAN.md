@@ -260,7 +260,10 @@ Yapılacak: TimelineBar, `timeWindow` → API parametresi bağlantısı, replay 
 
 **Doğrulama:** 1995-01-17 haftası → 283 olay (Kobe M6.9 dahil) doğru çizildi; canlı mod 61 olay; ekran görüntüleriyle teyit edildi.
 
-**Yol boyu düzeltilen hata:** CelesTrak geçici olarak boş yanıt döndüğünde sonuç 1 saat cache'leniyordu (negatif önbellek). `withCache`'e `isValid` doğrulayıcı eklendi; boş TLE artık cache'e yazılmıyor.
+**Yol boyu düzeltilen hatalar:**
+1. CelesTrak geçici olarak boş yanıt döndüğünde sonuç 1 saat cache'leniyordu (negatif önbellek). `withCache`'e `isValid` doğrulayıcı eklendi; boş TLE artık cache'e yazılmıyor.
+2. Deprem noktaları yakınlaştırınca kayıyordu: `disableDepthTestDistance = Infinity` kürenin arkasındaki noktaları önden gösteriyordu. `globe.depthTestAgainstTerrain = true` + `disableDepthTestDistance = 0` + `CLAMP_TO_GROUND` ile noktalar yüzeye kilitlendi.
+3. Noktalara tıklama yoktu. `LEFT_CLICK` işleyicisi eklendi: deprem noktasına tıklayınca kamera oraya uçuyor (900 km yükseklik, 1.4 sn); fare nokta üzerindeyken imleç "pointer" oluyor. Aynı sorun uydu nokta/etiketlerinde de giderildi.
 
 ### Faz 3 — Veri Katmanları (2-3 gün)
 Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
