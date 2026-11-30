@@ -28,12 +28,17 @@ function geodeticAt(satrec: satellite.SatRec, date: Date) {
 export type SatelliteLayer = {
   update: (tle: TleResponse) => void
   setVisible: (visible: boolean) => void
+  /** Uyduların hesaplanacağı an (ms). Zaman yolculuğunda geçmiş tarihe ayarlanır. */
+  setReferenceTime: (ms: number) => void
   destroy: () => void
 }
 
 export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
   const dataSource = new Cesium.CustomDataSource('satellites')
   void viewer.dataSources.add(dataSource)
+
+  // Konum hesabında kullanılacak an. Canlı modda her karede "şimdi"ye çekilir.
+  let referenceMs: number | null = null
 
   function addSat(block: TleBlock, key: string, label: string, color: Cesium.Color) {
     let satrec: satellite.SatRec
@@ -43,8 +48,9 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
       return
     }
 
-    const position = new Cesium.CallbackPositionProperty((time) => {
-      const geo = geodeticAt(satrec, time ? Cesium.JulianDate.toDate(time) : new Date())
+    const position = new Cesium.CallbackPositionProperty(() => {
+      const at = referenceMs ?? Date.now()
+      const geo = geodeticAt(satrec, new Date(at))
       if (!geo) return undefined
       return Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, geo.heightKm * 1000)
     }, false)
@@ -95,6 +101,10 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
 
     setVisible(visible) {
       dataSource.show = visible
+    },
+
+    setReferenceTime(ms) {
+      referenceMs = ms
     },
 
     destroy() {

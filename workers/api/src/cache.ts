@@ -18,6 +18,8 @@ export async function withCache<T>(
   key: string,
   ttlSeconds: number,
   loader: () => Promise<T>,
+  /** Sonuç geçersizse (ör. her iki uydu da null) cache'e yazılmaz — negatif önbelleği önler. */
+  isValid?: (value: T) => boolean,
 ): Promise<CachedResult<T>> {
   if (kv) {
     const hit = (await kv.get(key, 'json')) as Envelope<T> | null
@@ -29,7 +31,7 @@ export async function withCache<T>(
   const value = await loader()
   const envelope: Envelope<T> = { v: value, at: new Date().toISOString() }
 
-  if (kv) {
+  if (kv && (!isValid || isValid(value))) {
     const ttl = Math.max(60, ttlSeconds)
     // Cache yazimi yaniti geciktirmesin diye beklenmez.
     void kv.put(key, JSON.stringify(envelope), { expirationTtl: ttl })

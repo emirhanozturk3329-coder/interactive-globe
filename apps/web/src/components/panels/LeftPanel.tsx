@@ -91,10 +91,6 @@ export function LeftPanel() {
         </div>
         <EarthquakeSummary />
       </div>
-
-      <div className="shrink-0 border-t border-border px-3 py-1.5 text-[9px] text-text-dim">
-        {t('timeline.placeholder')}
-      </div>
     </aside>
   )
 }

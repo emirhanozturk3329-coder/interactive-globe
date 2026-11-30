@@ -19,10 +19,26 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function SatellitesPanel() {
   const { t } = useTranslation()
-  const { data, isLoading, isError } = useTle()
   const on = useAppStore((s) => s.layers.satellites)
+  const isLive = useAppStore((s) => s.timeWindow.live)
 
   if (!on) return null
+
+  // Geçmiş mode: TLE epoch'u bugüne ait olduğu için konum anlamsız olur.
+  if (!isLive) {
+    return (
+      <div className="rounded border border-dashed border-border px-2 py-2 text-center text-[10px] leading-relaxed text-text-dim">
+        {t('satellites.liveOnly')}
+      </div>
+    )
+  }
+
+  return <SatelliteList />
+}
+
+function SatelliteList() {
+  const { t } = useTranslation()
+  const { data, isLoading, isError } = useTle()
 
   if (isLoading) return <div className="text-[11px] text-text-dim">{t('common.loading')}</div>
 

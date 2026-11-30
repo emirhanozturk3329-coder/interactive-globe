@@ -60,7 +60,12 @@ export function GlobeView() {
 
   const basemap = useAppStore((s) => s.basemap)
   const quakeVisible = useAppStore((s) => s.layers.earthquakes)
-  const satVisible = useAppStore((s) => s.layers.satellites)
+  const satLayerOn = useAppStore((s) => s.layers.satellites)
+  const isLive = useAppStore((s) => s.timeWindow.live)
+
+  // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
+  // geçmiş tarihe gitmek konumu ve yörünge izini anlamsızlaştırır.
+  const satVisible = satLayerOn && isLive
 
   const earthquakes = useEarthquakes()
   const tle = useTle()

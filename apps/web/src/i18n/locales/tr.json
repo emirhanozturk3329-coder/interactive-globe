@@ -40,8 +40,15 @@
   },
   "timeline": {
     "live": "CANLI",
-    "history": "Tarih",
-    "placeholder": "Zaman yolculuğu Faz 2'de açılacak"
+    "history": "GEÇMİŞ",
+    "now": "şimdi",
+    "backToLive": "Canlı moda dön",
+    "scrubberLabel": "Zaman çubuğu — 1970'ten bugüne",
+    "span24h": "24sa",
+    "span7d": "7g",
+    "span30d": "30g",
+    "span1y": "1y",
+    "windowLive": "son {{span}}"
   },
   "status": {
     "api": "API",
@@ -60,15 +67,12 @@
     "lat": "Enlem",
     "lon": "Boylam"
   },
-  "satellites": {
-    "unavailable": "TLE alınamadı"
-  },
   "legend": {
     "magnitude": "Magnitude"
   },
   "summary": {
     "title": "Deprem Özeti",
-    "unit": "deprem (son 24 saat)",
+    "unit": "deprem",
     "distribution": "Büyüklük dağılımı",
     "largest": "En büyük",
     "latest": "En son",
@@ -77,6 +81,12 @@
     "depthSplit": "Derinlik dağılımı",
     "shallow": "sığ",
     "deep": "derin",
-    "empty": "Bu zaman aralığında deprem yok"
+    "empty": "Bu zaman aralığında deprem yok",
+    "threshold": "M{{mag}}+ ve üzeri gösteriliyor",
+    "archiveNote": "Arşiv penceresi: {{date}}"
+  },
+  "satellites": {
+    "unavailable": "TLE alınamadı",
+    "liveOnly": "Uydular yalnızca canlı modda gösterilir (TLE verisi bugüne ait)."
   }
 }

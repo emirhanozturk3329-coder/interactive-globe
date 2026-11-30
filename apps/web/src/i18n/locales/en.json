@@ -40,8 +40,15 @@
   },
   "timeline": {
     "live": "LIVE",
-    "history": "History",
-    "placeholder": "Time travel arrives in phase 2"
+    "history": "HISTORY",
+    "now": "now",
+    "backToLive": "Back to live mode",
+    "scrubberLabel": "Time scrubber — 1970 to now",
+    "span24h": "24h",
+    "span7d": "7d",
+    "span30d": "30d",
+    "span1y": "1y",
+    "windowLive": "last {{span}}"
   },
   "status": {
     "api": "API",
@@ -60,15 +67,12 @@
     "lat": "Lat",
     "lon": "Lon"
   },
-  "satellites": {
-    "unavailable": "TLE unavailable"
-  },
   "legend": {
     "magnitude": "Magnitude"
   },
   "summary": {
     "title": "Earthquake Summary",
-    "unit": "earthquakes (last 24h)",
+    "unit": "earthquakes",
     "distribution": "Magnitude distribution",
     "largest": "Largest",
     "latest": "Latest",
@@ -77,6 +81,12 @@
     "depthSplit": "Depth split",
     "shallow": "shallow",
     "deep": "deep",
-    "empty": "No earthquakes in this window"
+    "empty": "No earthquakes in this window",
+    "threshold": "Showing M{{mag}}+ and above",
+    "archiveNote": "Archive window: {{date}}"
+  },
+  "satellites": {
+    "unavailable": "TLE unavailable",
+    "liveOnly": "Satellites are shown in live mode only (TLE data is current-epoch)."
   }
 }

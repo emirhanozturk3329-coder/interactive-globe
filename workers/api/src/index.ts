@@ -53,7 +53,8 @@ const routes: Route[] = [
       const from = num(url.searchParams.get('from'), now - DAY)
       const to = num(url.searchParams.get('to'), now)
       const minmag = clamp(num(url.searchParams.get('minmag'), 2.5), 0, 10)
-      const limit = clamp(num(url.searchParams.get('limit'), 800), 1, 2000)
+      // USGS tek istekte en fazla 20.000 olay dondurur.
+      const limit = clamp(num(url.searchParams.get('limit'), 800), 1, 20000)
 
       if (to <= from) return fail('Gecersiz zaman araligi (invalid time range).', 400)
 
@@ -62,7 +63,10 @@ const routes: Route[] = [
       const bucket = 5 * 60 * 1000
       const keyFrom = isLive ? Math.floor(from / bucket) * bucket : from
       const keyTo = isLive ? Math.floor(to / bucket) * bucket : to
-      const ttl = isLive ? 300 : 3600
+
+      // Gecmis arsiv verisi degismez -> uzun TTL (7 gun). Canli -> 5 dakika.
+      const archive = now - to > 7 * 24 * 60 * 60 * 1000
+      const ttl = isLive ? 300 : archive ? 7 * 24 * 60 * 60 : 3600
 
       const result = await withCache(env.CACHE, `eq:${keyFrom}:${keyTo}:${minmag}:${limit}`, ttl, () =>
         fetchEarthquakes({ from, to, minmag, limit }),
@@ -82,7 +86,14 @@ const routes: Route[] = [
     method: 'GET',
     path: '/api/orbit/tle',
     handler: async ({ env }) => {
-      const result = await withCache(env.CACHE, 'tle:v1', 3600, fetchTleSet)
+      // v2: eski anahtardaki (bos sonuc cache'lenmis) kaydi atlar.
+      const result = await withCache(
+        env.CACHE,
+        'tle:v2',
+        3600,
+        fetchTleSet,
+        (value) => Boolean(value.iss || value.tiangong),
+      )
       return ok(result.value, { source: 'CelesTrak', cached: result.cached, cachedAt: result.cachedAt })
     },
   },

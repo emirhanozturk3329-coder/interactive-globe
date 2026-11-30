@@ -245,9 +245,22 @@ Yapılacak: GlobeView + entity katmanı, deprem katmanı, ISS/Tiangong, finans p
 - `satellite.js` 7.x Vite 8 ile derlenmiyordu (WASM + top-level await) → 6.0.2'ye sabitlendi.
 - `vite-plugin-static-copy` dev modda dosya sunmuyordu → `scripts/copy-cesium.mjs` ile `public/cesiumStatic`'e kopyalama.
 
-### Faz 2 — Zaman Yolculuğu (2 gün)
+### Faz 2 — Zaman Yolculuğu (2 gün) — ✅ TAMAM
 Yapılacak: TimelineBar, `timeWindow` → API parametresi bağlantısı, replay animasyonu, canlı moda dönüş.
 **Kabul:** Scrubber 1970'e çekildiğinde o dönemin depremleri yükleniyor; "LIVE" butonu bugüne dönüyor; pencere değişiminde istek sayısı cache sayesinde artmıyor.
+
+**Gerçekleşen:**
+- Zaman çubuğu: 1970-01-01 → bugün, günlük adımlarla sürüklenebilir; sağda seçili tarih.
+- Pencere genişliği ön ayarları: **24sa / 7g / 30g / 1y** — canlıda "şimdi"ye göre, geçmişte seçili ana göre.
+- `CANLI / GEÇMİŞ` rozeti; tıklayınca canlı moda döner.
+- **Magnitüd eşiği pencereyle otomatik ölçeklenir** (24sa → 2.5, 7g/30g → 3.0, 1y → 4.0, daha geniş → 5.0). Nedeni: USGS tek istekte en fazla 20.000 olay döndürür; sabit düşük eşik geniş pencerede veriyi keserdi. Kullanıcıya panelde "M3.0+ ve üzeri gösteriliyor" notu çıkar.
+- Önbellek: canlı 5 dk, son 7 gün 1 saat, arşiv (7 günden eski) **7 gün** — arşiv verisi değişmediği için.
+- Uydular geçmiş modda gizlenir + sağ panelde gerekçe yazar: TLE epoch'u bugüne ait, SGP4 ile uzak tarihe gitmek konumu anlamsızlaştırır (30 gün sınırı).
+- Sol paneldeki özet artık pencereye duyarlı: canlıda "son 24sa", geçmişte "13 Oca 1995 — 20 Oca 1995".
+
+**Doğrulama:** 1995-01-17 haftası → 283 olay (Kobe M6.9 dahil) doğru çizildi; canlı mod 61 olay; ekran görüntüleriyle teyit edildi.
+
+**Yol boyu düzeltilen hata:** CelesTrak geçici olarak boş yanıt döndüğünde sonuç 1 saat cache'leniyordu (negatif önbellek). `withCache`'e `isValid` doğrulayıcı eklendi; boş TLE artık cache'e yazılmıyor.
 
 ### Faz 3 — Veri Katmanları (2-3 gün)
 Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
