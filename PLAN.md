@@ -272,6 +272,17 @@ Yapılacak: noktaya tıklanınca ayrıntı kartı; seçili noktanın görsel vur
 **Gerçekleşen:** `QuakeDetailCard` bileşeni haritanın sağ üstünde yüzer. Magnitüd rozeti harita paletiyle aynı renk. İki eylem düğmesi: **Daha yakın** (400 km'ye uçar) ve **USGS ↗** (yeni sekmede olay sayfası). Sol panele "Bir deprem noktasına tıklayın → ayrıntılar" ipucu eklendi.
 **Ek düzeltme:** Zaman değişince (scrubber/CANLI) seçim otomatik temizlenir — artık pencerede olmayan bir kaydın kartı açık kalmaz.
 
+### Faz 2c — Render Performansı (fan/CPU) — ✅ TAMAM
+**Sorun:** Cesium varsayılan olarak sahne hiç değişmese bile her karede (60 FPS) çizim yapıyordu. Sonuç: dizüstü sürekli yüksek CPU/GPU, fan hep hızlı.
+
+**Çözüm:** `requestRenderMode: true` + `maximumRenderTimeChange: Infinity`. Sahne yalnızca kamera hareketi, veri güncellemesi veya katman değişiminde çizilir. Uydular sürekli hareket ettiği için **yalnızca uydu katmanı açıkken** 5 FPS'lik (200 ms) bir `requestRender()` döngüsü çalışır; sekme arka plandaysa döngü çizim yapmaz.
+
+**Ölçüm (headless Chrome, `postRender` sayacı):**
+| Durum | Önce | Sonra |
+|---|---|---|
+| Uydular açık | 60 FPS | **7.4 FPS** |
+| Uydular kapalı | 60 FPS | **0.2 FPS** (5 sn'de 1 kare) |
+
 ### Faz 3 — Veri Katmanları (2-3 gün)
 Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
 **Kabul:** 4 katman bağımsız açılıp kapanıyor; her biri kendi TTL'iyle cache'leniyor; 4 katman açıkken FPS ≥ 30 (masaüstü).
