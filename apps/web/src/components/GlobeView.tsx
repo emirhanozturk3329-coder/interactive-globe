@@ -91,6 +91,11 @@ export function GlobeView() {
       infoBox: false,
       selectionIndicator: false,
       creditContainer: document.createElement('div'),
+      // PERFORMANS: Sahne yalnızca değiştiğinde çizilir (kamera hareketi, veri güncellemesi).
+      // Kapalıyken Cesium boşta bile 60 FPS çizim yapar -> CPU/GPU sürekli meşgul, fan hızlanır.
+      requestRenderMode: true,
+      // Saat ilerledikçe kendiliğinden çizim tetiklenmesin (varsayılan: 0.1 sn'de bir).
+      maximumRenderTimeChange: Number.POSITIVE_INFINITY,
     })
 
     viewer.scene.globe.enableLighting = true
@@ -105,6 +110,7 @@ export function GlobeView() {
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(28, 39, 14_000_000),
     })
+    viewer.scene.requestRender()
 
     quakeLayerRef.current = createEarthquakeLayer(viewer)
     satLayerRef.current = createSatelliteLayer(viewer)
@@ -140,10 +146,9 @@ export function GlobeView() {
       const entity = picked?.id
       const id = entity?.id
 
-      // Boş alana tıklama: seçimi temizle.
+      // Boş alana tıklama: seçimi temizle (vurgu abonelikten otomatik temizlenir).
       if (!entity || typeof id !== 'string' || !id.startsWith(QUAKE_ID_PREFIX)) {
         useAppStore.getState().setSelectedQuake(null)
-        quakeLayerRef.current?.setSelected(null)
         return
       }
 
@@ -153,8 +158,8 @@ export function GlobeView() {
       const quake = quakesRef.current.find((q) => q.id === quakeId)
       if (!quake) return
 
+      // Vurgu, store aboneliği üzerinden uygulanır (tek kaynak).
       useAppStore.getState().setSelectedQuake(quake)
-      quakeLayerRef.current?.setSelected(id)
       flyToPoint(quake.lon, quake.lat, 900_000, 1.4)
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
 
@@ -185,7 +190,20 @@ export function GlobeView() {
     if (!viewer) return
     viewer.imageryLayers.removeAll()
     viewer.imageryLayers.addImageryProvider(createImageryProvider(basemap))
+    viewer.scene.requestRender()
   }, [basemap])
+
+  // Seçim değişince vurgu (boyut/halka) güncellensin.
+  useEffect(() => {
+    const unsubscribe = useAppStore.subscribe((state, prev) => {
+      if (state.selectedQuake?.id === prev.selectedQuake?.id) return
+      quakeLayerRef.current?.setSelected(
+        state.selectedQuake ? `${QUAKE_ID_PREFIX}${state.selectedQuake.id}` : null,
+      )
+      viewerRef.current?.scene.requestRender()
+    })
+    return unsubscribe
+  }, [])
 
   // Deprem verisi değişince entity'leri güncelle.
   useEffect(() => {
@@ -204,21 +222,44 @@ export function GlobeView() {
         useAppStore.getState().setSelectedQuake(null)
       }
     }
+
+    // requestRenderMode açık: yeni entity'ler görünsün diye tek kare çizdir.
+    viewerRef.current?.scene.requestRender()
   }, [earthquakes.data])
 
   // TLE değişince uydu entity'lerini kur.
   useEffect(() => {
     if (!satLayerRef.current || !tle.data) return
     satLayerRef.current.update(tle.data.data)
+    viewerRef.current?.scene.requestRender()
   }, [tle.data])
 
   // Katman anahtarları.
   useEffect(() => {
     quakeLayerRef.current?.setVisible(quakeVisible)
+    viewerRef.current?.scene.requestRender()
   }, [quakeVisible])
 
   useEffect(() => {
     satLayerRef.current?.setVisible(satVisible)
+    viewerRef.current?.scene.requestRender()
+  }, [satVisible])
+
+  // Uydular sürekli hareket eder. requestRenderMode her kareyi çizmediği için,
+  // yalnızca uydu katmanı açıkken 5 FPS'lik bir yenileme döngüsü çalıştırılır.
+  // (Kapalıyken boşta hiç çizim yapılmaz -> fan sessiz.)
+  useEffect(() => {
+    if (!satVisible) return
+
+    const id = window.setInterval(() => {
+      const viewer = viewerRef.current
+      if (!viewer || viewer.isDestroyed()) return
+      // Sekme arka plandaysa çizim yapma.
+      if (document.hidden) return
+      viewer.scene.requestRender()
+    }, 200)
+
+    return () => window.clearInterval(id)
   }, [satVisible])
 
   return (
