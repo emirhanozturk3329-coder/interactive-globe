@@ -64,7 +64,8 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
         color,
         outlineColor: color.withAlpha(0.3),
         outlineWidth: 2,
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        // Derinlik testi açık: Dünya'nın arkasındaki uydu önden görünmesin.
+        disableDepthTestDistance: 0,
       },
       label: {
         text: label,
@@ -75,7 +76,7 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
         backgroundPadding: new Cesium.Cartesian2(4, 2),
         pixelOffset: new Cesium.Cartesian2(0, -16),
         distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3.5e7),
-        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        disableDepthTestDistance: 0,
       },
       path: {
         resolution: 60,

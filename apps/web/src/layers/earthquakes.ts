@@ -18,6 +18,9 @@ export function magnitudeStyle(mag: number) {
   return PALETTE.find((p) => mag >= p.min) ?? PALETTE[PALETTE.length - 1]
 }
 
+/** Entity id ön eki — tıklama işleyicisi bu ön ekle deprem noktalarını ayırt eder. */
+export const QUAKE_ID_PREFIX = 'eq-'
+
 export type EarthquakeLayer = {
   update: (items: Earthquake[]) => void
   setVisible: (visible: boolean) => void
@@ -36,16 +39,29 @@ export function createEarthquakeLayer(viewer: Cesium.Viewer): EarthquakeLayer {
         const style = magnitudeStyle(quake.mag)
 
         dataSource.entities.add({
-          id: `eq-${quake.id}`,
+          id: `${QUAKE_ID_PREFIX}${quake.id}`,
           name: quake.place,
-          position: Cesium.Cartesian3.fromDegrees(quake.lon, quake.lat),
+          // Yüzeye sabitle: küre yüzeyindeki nokta yakınlaşınca kaymaz.
+          position: Cesium.Cartesian3.fromDegrees(quake.lon, quake.lat, 0),
           point: {
             pixelSize: style.size,
             color: style.color.withAlpha(0.85),
             outlineColor: style.color.withAlpha(0.35),
             outlineWidth: 1.5,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            // depthTestAgainstTerrain açıkken derinlik testi noktayı doğru yere kilitler.
+            // (Önceden POSITIVE_INFINITY idi: kürenin arkasındaki noktalar önden görünüp
+            //  yakınlaşınca ufukta kayıyordu.)
+            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            disableDepthTestDistance: 0,
           },
+          // Tıklamada kullanılmak üzere veriyi entity üzerinde taşı.
+          properties: new Cesium.PropertyBag({
+            lon: quake.lon,
+            lat: quake.lat,
+            mag: quake.mag,
+            depth: quake.depth,
+            time: quake.time,
+          }),
           description: `
             <div style="font-family:system-ui;font-size:12px;line-height:1.5">
               <b>M${quake.mag.toFixed(1)}</b> — ${quake.place}<br/>

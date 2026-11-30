@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next'
 
 import { useEarthquakes } from '../hooks/useEarthquakes'
 import { useTle } from '../hooks/useTle'
-import { createEarthquakeLayer, type EarthquakeLayer } from '../layers/earthquakes'
+import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
-import { registerCamera } from '../lib/camera'
+import { flyToPoint, registerCamera } from '../lib/camera'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 
 /**
@@ -93,6 +93,10 @@ export function GlobeView() {
     viewer.scene.globe.showGroundAtmosphere = true
     viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#070d17')
 
+    // ÖNEMLİ: derinlik testi kapalıyken kürenin *arkasındaki* noktalar önden görünür;
+    // yakınlaştıkça ufukta kayıyor gibi görünürler. Açınca noktalar gerçek yerlerine kilitlenir.
+    viewer.scene.globe.depthTestAgainstTerrain = true
+
     // Başlangıç kamerası: Avrupa/Asya üzerinden genel bakış.
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(28, 39, 14_000_000),
@@ -102,22 +106,54 @@ export function GlobeView() {
     satLayerRef.current = createSatelliteLayer(viewer)
     registerCamera(viewer)
 
-    // İmleç koordinatları (imleç hareket ettikçe sol altta gösterilir).
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
+
+    // İmleç koordinatları (sol altta) + deprem noktası üzerindeyken "el" imleci.
     handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
       const cartesian = viewer.camera.pickEllipsoid(movement.endPosition, viewer.scene.globe.ellipsoid)
       if (!cartesian) {
         setCursor(null)
-        return
+      } else {
+        const carto = Cesium.Cartographic.fromCartesian(cartesian)
+        setCursor({
+          lat: Cesium.Math.toDegrees(carto.latitude),
+          lon: Cesium.Math.toDegrees(carto.longitude),
+        })
       }
-      const carto = Cesium.Cartographic.fromCartesian(cartesian)
-      setCursor({
-        lat: Cesium.Math.toDegrees(carto.latitude),
-        lon: Cesium.Math.toDegrees(carto.longitude),
-      })
+
+      // Tıklanabilir bir deprem noktası üzerinde miyiz?
+      const picked = viewer.scene.pick(movement.endPosition) as
+        | { id?: Cesium.Entity }
+        | undefined
+      const pickedId = picked?.id?.id
+      viewer.scene.canvas.style.cursor =
+        typeof pickedId === 'string' && pickedId.startsWith(QUAKE_ID_PREFIX) ? 'pointer' : ''
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
+    // Deprem noktasına tıkla -> kamerayı oraya uçur.
+    handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
+      const picked = viewer.scene.pick(click.position) as { id?: Cesium.Entity } | undefined
+      const entity = picked?.id
+      const id = entity?.id
+      if (!entity || typeof id !== 'string' || !id.startsWith(QUAKE_ID_PREFIX)) return
+
+      // Konumu entity'nin verisinden al (property bag), böylece saat/kamera durumundan bağımsız.
+      const props = entity.properties
+      const lon = props?.lon?.getValue(viewer.clock.currentTime)
+      const lat = props?.lat?.getValue(viewer.clock.currentTime)
+      if (typeof lon !== 'number' || typeof lat !== 'number') return
+
+      flyToPoint(lon, lat, 900_000, 1.4)
+    }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
+
     viewerRef.current = viewer
+
+    // Geliştirme kancası (development hook): otomatik testler ve konsol hata ayıklaması için.
+    // Üretim derlemesinde (production build) bu blok tamamen kaldırılır.
+    if (import.meta.env.DEV) {
+      ;(window as unknown as Record<string, unknown>).__globeViewer = viewer
+      ;(window as unknown as Record<string, unknown>).Cesium = Cesium
+    }
 
     return () => {
       handler.destroy()
