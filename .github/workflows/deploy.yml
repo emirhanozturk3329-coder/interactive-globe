@@ -30,12 +30,17 @@ jobs:
         working-directory: apps/web
         run: npm ci
 
+      - name: Typecheck
+        working-directory: apps/web
+        run: npx tsc -b
+
       - name: Build
         working-directory: apps/web
         env:
           # GitHub Pages proje sitesi alt yolda yayınlanır: https://<user>.github.io/<repo>/
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_MAPTILER_KEY: ${{ secrets.VITE_MAPTILER_KEY }}
+          # Cloudflare Worker adresi (repo Settings > Variables içinde tanımlanır).
+          # Örn: https://globe-api.<hesap>.workers.dev
           VITE_API_BASE: ${{ vars.VITE_API_BASE }}
         run: npm run build
 
