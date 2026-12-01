@@ -40,7 +40,11 @@ export type UsgsQuery = {
 }
 
 function toIso(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 19) + 'Z'
+  const date = new Date(ms)
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Gecersiz tarih (invalid date): ${ms}`)
+  }
+  return date.toISOString().slice(0, 19) + 'Z'
 }
 
 /**

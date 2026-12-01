@@ -283,6 +283,36 @@ Yapılacak: noktaya tıklanınca ayrıntı kartı; seçili noktanın görsel vur
 | Uydular açık | 60 FPS | **7.4 FPS** |
 | Uydular kapalı | 60 FPS | **0.2 FPS** (5 sn'de 1 kare) |
 
+### Faz 2d — /api/earthquakes 500 Hatası (teşhis + düzeltme) — ✅ TAMAM
+**Belirti:** `/api/earthquakes` rastgele `500 Internal Server Error` dönüyordu; tekrar denemek de çözmüyordu (kalıcı bozuk anahtar).
+
+**Kök neden (depolama seviyesinde doğrulandı):** KV'deki önbellek değeri **tam 4094 byte'ta kesilmiş** olarak yazılıyordu (`{"v":[{"id":...,"lat":51.536` — cümle ortasında bitiyor). Sonraki okuma `JSON.parse`'ta patlıyor, hatayı yakalayan katman olmadığı için 500 dönüyordu.
+
+**Neden kesiliyordu:** `void kv.put(...)` ile yazma "ateşle-unut" yapılıyordu. Worker yanıtı döndürünce isolate kapanıyor, devam eden yazma yarıda kalıyordu. Doğrudan Local Explorer API üzerinden yapılan 40 KB'lık yazma testleri sağlamdı — yani boyut sınırı değil, **yaşam döngüsü** sorunuydu.
+
+**Düzeltmeler (`workers/api/src/cache.ts`, `src/index.ts`):**
+1. **`ctx.waitUntil()`** — yazma artık execution context'e devrediliyor; yanıt dönse de yazma tamamlanıyor. *(asıl düzeltme)*
+2. **Bozuk kayıt kurtarma** — cache okuması `try/catch` içinde; `JSON.parse` patlarsa anahtar silinir ve cache yokmuş gibi devam edilir (bir daha kalıcı 500 olmaz).
+3. **Şekil doğrulaması** — `{v, at}` zarfı olmayan değer reddedilir.
+4. **In-flight dedupe** — aynı anahtar için eşzamanlı istekler tek upstream çağrısında birleşir (React StrictMode'un ikili istekleri de kapsar).
+5. **Yazma hatası yutulur** — cache yazamamak yanıtı düşürmez, sadece uyarı loglanır.
+6. **8 MB cache sınırı** — 10 yıllık arşiv yanıtı (≈3 MB) da artık cache'lenir.
+7. **`fetchJson` yeniden deneme** — 429/5xx'te 400-800 ms bekleyip tekrar dener.
+8. **Parametre doğrulama** — 1900 öncesi ve gelecek tarihler `400` (500 değil); geçersiz tarihler `RangeError` yerine anlaşılır mesaj.
+9. **Görünür hatalar** — Worker artık `console.error` ile yığın izini loglar; upstream hataları `502` + `kind: 'upstream'` olarak döner; arayüz gerçek hata mesajını panelde gösterir (eskiden sadece "Bir hata oluştu" yazıyordu).
+
+**Doğrulama:**
+| Test | Sonuç |
+|---|---|
+| Küçük pencere (24sa, ~30 KB) tekrar istek | 867 ms → **10 ms** (`cached: true`) |
+| Büyük pencere (10 yıl, ~3 MB) tekrar istek | 5047 ms → **140 ms** (`cached: true`) |
+| 12 farklı pencere (cache miss) | 12/12 → 200 |
+| 3'lü paralel istek × 5 tur | 15/15 → 200, hata yok |
+| Uç durumlar (1900, 1969, gelecek, NaN, `to<from`, `limit=abc`) | Beklenen kodlar; 500 yok |
+| Arayüz | 115 deprem çizildi, özet dolu, hata yok |
+
+**Not:** 500'ler tekrar üretilemediği için teşhis, Local Explorer API ile KV değerinin ham byte'larını okuyarak yapıldı. Yerel KV (`.wrangler`) sıfırlanarak temiz başlangıç doğrulandı.
+
 ### Faz 3 — Veri Katmanları (2-3 gün)
 Yapılacak: flights, fires, weather, outages provider'ları + ilgili Cesium render'ları + katman anahtarları.
 **Kabul:** 4 katman bağımsız açılıp kapanıyor; her biri kendi TTL'iyle cache'leniyor; 4 katman açıkken FPS ≥ 30 (masaüstü).

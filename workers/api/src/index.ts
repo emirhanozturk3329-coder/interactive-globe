@@ -13,7 +13,7 @@ export interface Env {
 const VERSION = '0.2.0'
 const DAY = 24 * 60 * 60 * 1000
 
-type Ctx = { env: Env; url: URL; request: Request }
+type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
 
 type Route = {
   method: 'GET' | 'POST'
@@ -48,7 +48,7 @@ const routes: Route[] = [
   {
     method: 'GET',
     path: '/api/earthquakes',
-    handler: async ({ env, url }) => {
+    handler: async ({ env, url, ctx }) => {
       const now = Date.now()
       const from = num(url.searchParams.get('from'), now - DAY)
       const to = num(url.searchParams.get('to'), now)
@@ -57,6 +57,18 @@ const routes: Route[] = [
       const limit = clamp(num(url.searchParams.get('limit'), 800), 1, 20000)
 
       if (to <= from) return fail('Gecersiz zaman araligi (invalid time range).', 400)
+
+      // Tarih donusumu RangeError verebilir (cok eski/gecersiz ms). 400 dondur, 500 degil.
+      if (!Number.isFinite(from) || !Number.isFinite(to)) {
+        return fail('Gecersiz tarih parametresi (invalid date).', 400)
+      }
+      const MIN_MS = Date.UTC(1900, 0, 1)
+      if (from < MIN_MS) {
+        return fail('USGS arsivi 1900 oncesini desteklemiyor.', 400, { minFrom: MIN_MS })
+      }
+      if (to > now + 86_400_000) {
+        return fail('Bitis tarihi gelecekte olamaz.', 400)
+      }
 
       // Canli pencere: 5 dakikalik kovaya yuvarlanir ki tum kullanicilar ayni cache'i paylassin.
       const isLive = now - to < 10 * 60 * 1000
@@ -68,8 +80,13 @@ const routes: Route[] = [
       const archive = now - to > 7 * 24 * 60 * 60 * 1000
       const ttl = isLive ? 300 : archive ? 7 * 24 * 60 * 60 : 3600
 
-      const result = await withCache(env.CACHE, `eq:${keyFrom}:${keyTo}:${minmag}:${limit}`, ttl, () =>
-        fetchEarthquakes({ from, to, minmag, limit }),
+      const result = await withCache(
+        env.CACHE,
+        `eq:${keyFrom}:${keyTo}:${minmag}:${limit}`,
+        ttl,
+        () => fetchEarthquakes({ from, to, minmag, limit }),
+        undefined,
+        ctx,
       )
 
       return ok(result.value, {
@@ -85,7 +102,7 @@ const routes: Route[] = [
   {
     method: 'GET',
     path: '/api/orbit/tle',
-    handler: async ({ env }) => {
+    handler: async ({ env, ctx }) => {
       // v2: eski anahtardaki (bos sonuc cache'lenmis) kaydi atlar.
       const result = await withCache(
         env.CACHE,
@@ -93,6 +110,7 @@ const routes: Route[] = [
         3600,
         fetchTleSet,
         (value) => Boolean(value.iss || value.tiangong),
+        ctx,
       )
       return ok(result.value, { source: 'CelesTrak', cached: result.cached, cachedAt: result.cachedAt })
     },
@@ -101,8 +119,8 @@ const routes: Route[] = [
   {
     method: 'GET',
     path: '/api/finance',
-    handler: async ({ env }) => {
-      const result = await withCache(env.CACHE, 'finance:v2', 900, fetchFinance)
+    handler: async ({ env, ctx }) => {
+      const result = await withCache(env.CACHE, 'finance:v2', 900, fetchFinance, undefined, ctx)
       return ok(result.value, {
         source: 'Frankfurter + CoinPaprika',
         cached: result.cached,
@@ -114,12 +132,19 @@ const routes: Route[] = [
   {
     method: 'GET',
     path: '/api/news',
-    handler: async ({ env, url }) => {
+    handler: async ({ env, url, ctx }) => {
       const raw = url.searchParams.get('topic') ?? 'world'
       const topic: NewsTopic =
         raw === 'technology' || raw === 'science' ? raw : 'world'
 
-      const result = await withCache(env.CACHE, `news:${topic}:v1`, 1800, () => fetchNews(topic))
+      const result = await withCache(
+        env.CACHE,
+        `news:${topic}:v1`,
+        1800,
+        () => fetchNews(topic),
+        undefined,
+        ctx,
+      )
       return ok(result.value, {
         source: 'RSS',
         topic,
@@ -141,7 +166,7 @@ const PLANNED = [
 ]
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
 
     if (request.method === 'OPTIONS') return corsPreflight()
@@ -149,7 +174,7 @@ export default {
     try {
       for (const route of routes) {
         if (route.path === url.pathname && route.method === request.method) {
-          return await route.handler({ env, url, request })
+          return await route.handler({ env, url, request, ctx })
         }
       }
 
@@ -172,7 +197,16 @@ export default {
 
       return fail('Bulunamadi (not found).', 404, { path: url.pathname })
     } catch (error) {
-      return fail(error instanceof Error ? error.message : 'Bilinmeyen hata', 500)
+      const message = error instanceof Error ? error.message : 'Bilinmeyen hata'
+      // Logla: wrangler dev ve uretim loglarinda gorunur (onceden sessizce 500 donuyordu).
+      console.error(`[api] ${url.pathname} basarisiz:`, message, error instanceof Error ? error.stack : '')
+
+      // Upstream kaynakli hatalari ayirt et: kullaniciya sebep gosterilir.
+      const isUpstream = /^Upstream /.test(message)
+      return fail(message, isUpstream ? 502 : 500, {
+        path: url.pathname,
+        kind: isUpstream ? 'upstream' : 'internal',
+      })
     }
   },
 } satisfies ExportedHandler<Env>

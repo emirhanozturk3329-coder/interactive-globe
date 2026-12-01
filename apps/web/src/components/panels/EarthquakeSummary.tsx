@@ -51,7 +51,7 @@ function StatRow({ label, children }: { label: string; children: ReactNode }) {
 export function EarthquakeSummary() {
   const { t, i18n } = useTranslation()
   const range = useTimeWindow()
-  const { data, isLoading, isError } = useEarthquakes()
+  const { data, isLoading, isError, error } = useEarthquakes()
   const items: Earthquake[] = data?.data ?? []
 
   const minmag = minmagForSpan(range.spanDays)
@@ -63,9 +63,16 @@ export function EarthquakeSummary() {
   }
 
   if (isError) {
+    // Gerçek sebebi göster (upstream hatası / bozuk veri). Kullanıcı ne olduğunu bilsin.
+    const detail = error instanceof Error ? error.message : String(error)
     return (
-      <div className="rounded border border-dashed border-warn/40 px-2 py-2 text-center text-[10px] text-warn">
-        {t('common.error')}
+      <div className="space-y-1.5">
+        <div className="rounded border border-dashed border-warn/40 px-2 py-2 text-center text-[10px] text-warn">
+          {t('common.error')}
+        </div>
+        <div className="break-words rounded bg-surface-2/70 px-1.5 py-1 font-mono text-[9px] leading-snug text-text-dim">
+          {detail.slice(0, 200)}
+        </div>
       </div>
     )
   }
