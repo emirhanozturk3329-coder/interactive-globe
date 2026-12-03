@@ -96,7 +96,11 @@ export function GlobeView() {
       maximumRenderTimeChange: Number.POSITIVE_INFINITY,
     })
 
-    viewer.scene.globe.enableLighting = true
+    // Gece/gunduz aydinlatmasi KAPALI.
+    // Acikken Dunya'nin gece tarafi tamamen karanlik oluyor; kullanici "harita yok" saniyor
+    // (deprem noktalari gorunur ama zemin siyah kalir). Veri odakli bir haritada
+    // her zaman aydinlik gorunum daha dogru.
+    viewer.scene.globe.enableLighting = false
     viewer.scene.globe.showGroundAtmosphere = true
     viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#070d17')
 
@@ -201,6 +205,29 @@ export function GlobeView() {
 
     viewer.scene.requestRender()
   }, [basemap])
+
+  // requestRenderMode açıkken harita karoları yüklendiğinde otomatik çizim garanti değil.
+  // Karo yükleme ilerlemesini dinleyip her değişimde tek kare çizdir.
+  useEffect(() => {
+    const viewer = viewerRef.current
+    if (!viewer) return
+
+    const remove = viewer.scene.globe.tileLoadProgressEvent.addEventListener((queued) => {
+      if (document.hidden) return
+      // Kuyruk azalırken de çiz: ilerlemeyi kullanıcı görsün.
+      viewer.scene.requestRender()
+      if (queued === 0) {
+        // Son karo geldiğinde birkaç kare daha çiz (gecikmeli karo yüklemeleri için).
+        window.setTimeout(() => {
+          if (!viewer.isDestroyed()) viewer.scene.requestRender()
+        }, 250)
+      }
+    })
+
+    return () => {
+      remove()
+    }
+  }, [])
 
   // Seçim değişince vurgu (boyut/halka) güncellensin.
   useEffect(() => {
