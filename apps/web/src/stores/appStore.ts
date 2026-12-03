@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 
 import type { Earthquake } from '../services/api'
 
-export type BasemapId = 'satellite' | 'dark' | 'street'
+export type BasemapId = 'street' | 'satellite' | 'dark'
 
 export type LayerId = 'earthquakes' | 'satellites' | 'flights' | 'fires' | 'weather' | 'outages'
 
@@ -80,7 +80,8 @@ export type AppState = {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      basemap: 'satellite',
+      // Varsayilan: sokak (OSM). Uydu (Esri) karolari daha agir; kullanici isterse secer.
+      basemap: 'street',
       layers: {
         earthquakes: true,
         satellites: true,

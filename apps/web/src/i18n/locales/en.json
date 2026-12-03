@@ -70,6 +70,9 @@
   "legend": {
     "magnitude": "Magnitude"
   },
+  "globe": {
+    "loadingTiles": "Loading map…"
+  },
   "summary": {
     "title": "Earthquake Summary",
     "unit": "earthquakes",

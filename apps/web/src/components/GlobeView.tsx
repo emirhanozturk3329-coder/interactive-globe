@@ -59,6 +59,8 @@ export function GlobeView() {
   // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
   const quakesRef = useRef<Earthquake[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
+  /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
+  const [tilesLoading, setTilesLoading] = useState(true)
 
   const basemap = useAppStore((s) => s.basemap)
   const quakeVisible = useAppStore((s) => s.layers.earthquakes)
@@ -222,6 +224,8 @@ export function GlobeView() {
     if (!viewer) return
 
     const remove = viewer.scene.globe.tileLoadProgressEvent.addEventListener((queued) => {
+      // Kuyrukta karo varsa harita hala yukleniyor demektir.
+      setTilesLoading(queued > 0)
       if (document.hidden) return
       // Kuyruk azalırken de çiz: ilerlemeyi kullanıcı görsün.
       viewer.scene.requestRender()
@@ -310,6 +314,14 @@ export function GlobeView() {
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Harita karolari yuklenirken kucuk gosterge (ilk acilis yavas olabiliyor) */}
+      {tilesLoading && (
+        <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded border border-border bg-surface/90 px-2.5 py-1 text-[11px] text-text-dim shadow backdrop-blur">
+          <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
+          {t('globe.loadingTiles')}
+        </div>
+      )}
 
       {/* İmleç koordinatları — referans arayüzdeki sol alt köşe */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded border border-border bg-surface/80 px-2 py-1 font-mono text-[11px] text-text-dim backdrop-blur">
