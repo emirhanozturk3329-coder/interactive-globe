@@ -325,9 +325,24 @@ Yapılacak: `/api/briefing`, `/api/query`, BriefingPanel, QueryBar; Groq key `wr
 Yapılacak: kural oluşturma UI, localStorage persist, Notification API, service worker + manifest.
 **Kabul:** Kural kaydedilip sayfa yenilendiğinde duruyor; koşul sağlandığında tarayıcı bildirimi geliyor; site "Ana ekrana ekle" ile açılabiliyor.
 
-### Faz 6 — Cila + Deploy (1-2 gün)
+### Faz 6 — Cila + Yayın (2 gün)
 Yapılacak: loading/error state'leri, performans (entity clustering, LOD), erişilebilirlik, README, ekran görüntüleri.
 **Kabul:** Lighthouse performance ≥ 85, tüm panellerde boş/hata durumu var, README'de kurulum+deploy adımları eksiksiz.
+
+**Yayın bilgileri (canlı):**
+
+| Bileşen | Adres |
+|---|---|
+| Arayüz (GitHub Pages) | https://emirhanozturk3329-coder.github.io/interactive-globe/ |
+| API (Cloudflare Worker) | https://globe-api.globe-api.workers.dev |
+| Kaynak kod | https://github.com/emirhanozturk3329-coder/interactive-globe |
+| KV namespace id | `1aac1d70d4b043fea695d1005d3d316e` |
+
+**Yayın sürecinde karşılaşılan ve çözülen sorunlar:**
+1. **Cesium statik dosyaları** GitHub Actions'ta `postinstall` ile üretiliyor; `.gitignore`'da olduğu için repoda yok — bu doğru, CI üretiyor.
+2. **`VITE_API_BASE`** GitHub repo variable olarak tanımlandı; build sırasında JS'e gömülüyor (doğrulandı: `var sXe="https://globe-api.globe-api.workers.dev"`).
+3. **CelesTrak, Cloudflare IP'lerinden erişilemiyor** (25 sn timeout). Çözüm: `stations.txt` (tek istek) + UA başlığı + ISS için `wheretheiss.at` yedeği. Tiangong icin ucretsiz yedek bulunamadi; panel yalnizca erisilebilen uydulari listeliyor.
+4. **İlk yükleme ~130 sn** (4.5 MB JS + Cesium). Sonraki yüklemeler tarayıcı cache'inden hızlı. Code-splitting Faz 6 cilasında yapılacak.
 
 ---
 
