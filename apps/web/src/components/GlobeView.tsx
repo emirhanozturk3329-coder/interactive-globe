@@ -18,22 +18,20 @@ import { QuakeDetailCard } from './QuakeDetailCard'
  *
  * Üçü de anahtarsız (keyless) çalışır — API anahtarı veya üyelik gerekmez:
  *  - satellite : Esri World Imagery (gerçek uydu görüntüsü)
- *  - dark      : CARTO dark matter (referans arayüzdeki koyu tema)
+ *  - dark      : Esri World Dark Gray (koyu tema, anahtarsız)
  *  - street    : OpenStreetMap standart
  *
- * Not: MapTiler kullanılmıyor çünkü anahtar olmadan 403 döndürüyor. İleride
- * anahtar eklenirse buraya bir seçenek olarak eklenebilir.
+ * Not 1: MapTiler kullanılmıyor çünkü anahtar olmadan 403 döndürüyor.
+ * Not 2: CARTO kullanılmıyor — tile'lar artık "API KEY REQUIRED" placeholder döndürüyor.
  */
 function createImageryProvider(basemap: BasemapId): Cesium.ImageryProvider {
   if (basemap === 'dark') {
     return new Cesium.UrlTemplateImageryProvider({
-      url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
-      subdomains: ['a', 'b', 'c', 'd'],
-      credit: new Cesium.Credit('© OpenStreetMap contributors, © CARTO'),
-      maximumLevel: 19,
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      credit: new Cesium.Credit('Esri, HERE, Garmin, © OpenStreetMap contributors'),
+      maximumLevel: 16,
     })
   }
-
   if (basemap === 'street') {
     return new Cesium.UrlTemplateImageryProvider({
       url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -190,6 +188,17 @@ export function GlobeView() {
     if (!viewer) return
     viewer.imageryLayers.removeAll()
     viewer.imageryLayers.addImageryProvider(createImageryProvider(basemap))
+
+    // Koyu temada zemin Esri Dark Gray; ülke/şehir adları için Esri etiket katmanı eklenir.
+    if (basemap === 'dark') {
+      viewer.imageryLayers.addImageryProvider(
+        new Cesium.UrlTemplateImageryProvider({
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+          maximumLevel: 16,
+        }),
+      )
+    }
+
     viewer.scene.requestRender()
   }, [basemap])
 
