@@ -86,8 +86,9 @@
     "archiveNote": "Arşiv penceresi: {{date}}"
   },
   "satellites": {
-    "unavailable": "TLE alınamadı",
-    "liveOnly": "Uydular yalnızca canlı modda gösterilir (TLE verisi bugüne ait)."
+    "unavailable": "Uydu verisi şu an alınamıyor (kaynak geçici olarak erişilemez).",
+    "liveOnly": "Uydular yalnızca canlı modda gösterilir (TLE verisi bugüne ait).",
+    "live": "canlı"
   },
   "quake": {
     "magnitude": "Büyüklük",

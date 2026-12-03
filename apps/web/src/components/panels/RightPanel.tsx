@@ -50,10 +50,20 @@ function SatelliteList() {
     )
   }
 
-  const rows = [
+  const all = [
     { key: 'iss', label: 'ISS', present: Boolean(data.data.iss), color: '#7ee3ff' },
     { key: 'tiangong', label: 'TIANGONG', present: Boolean(data.data.tiangong), color: '#f5b44a' },
   ]
+  const rows = all.filter((row) => row.present)
+
+  // Veri geldi ama hicbir uydu yoksa: tek satir aciklama.
+  if (rows.length === 0) {
+    return (
+      <div className="rounded border border-dashed border-border px-2 py-2 text-center text-[10px] leading-relaxed text-text-dim">
+        {t('satellites.unavailable')}
+      </div>
+    )
+  }
 
   return (
     <ul className="space-y-1">
@@ -61,14 +71,12 @@ function SatelliteList() {
         <li key={row.key} className="flex items-center gap-2 text-[11px]">
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full"
-            style={{ background: row.present ? row.color : 'transparent', border: '1px solid currentColor' }}
+            style={{ background: row.color }}
           />
-          <span className={row.present ? 'text-text' : 'text-text-dim'}>{row.label}</span>
-          {!row.present && (
-            <span className="ml-auto text-[9px] uppercase tracking-wide text-text-dim">
-              {t('satellites.unavailable')}
-            </span>
-          )}
+          <span className="text-text">{row.label}</span>
+          <span className="ml-auto text-[9px] uppercase tracking-wide text-text-dim">
+            {t('satellites.live')}
+          </span>
         </li>
       ))}
     </ul>

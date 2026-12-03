@@ -103,16 +103,22 @@ const routes: Route[] = [
     method: 'GET',
     path: '/api/orbit/tle',
     handler: async ({ env, ctx }) => {
-      // v2: eski anahtardaki (bos sonuc cache'lenmis) kaydi atlar.
+      // v3: UA duzeltmesi sonrasi yeni anahtar (eski anahtarlar bos sonuc icerebilir).
       const result = await withCache(
         env.CACHE,
-        'tle:v2',
+        'tle:v3',
         3600,
         fetchTleSet,
         (value) => Boolean(value.iss || value.tiangong),
         ctx,
       )
-      return ok(result.value, { source: 'CelesTrak', cached: result.cached, cachedAt: result.cachedAt })
+      return ok(result.value, {
+        source: 'CelesTrak',
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+        // Hata ayiklama: hangi kaynak kullanildi / ne hata verdi.
+        sources: result.value.sources,
+      })
     },
   },
 

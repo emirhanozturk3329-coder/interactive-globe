@@ -86,8 +86,9 @@
     "archiveNote": "Archive window: {{date}}"
   },
   "satellites": {
-    "unavailable": "TLE unavailable",
-    "liveOnly": "Satellites are shown in live mode only (TLE data is current-epoch)."
+    "unavailable": "Satellite data is temporarily unavailable (source unreachable).",
+    "liveOnly": "Satellites are shown in live mode only (TLE data is current-epoch).",
+    "live": "live"
   },
   "quake": {
     "magnitude": "Magnitude",
