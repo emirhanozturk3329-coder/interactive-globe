@@ -3,12 +3,13 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # KV önbellek (cache). `wrangler kv namespace create CACHE` çıktısındaki id buraya yazılır.
-# Yerel geliştirmede (wrangler dev) id gerekmez; otomatik yerel KV kullanılır.
+# Yerel geliştirmede (wrangler dev) bu id yerine otomatik yerel KV kullanılır.
 [[kv_namespaces]]
 binding = "CACHE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "1aac1d70d4b043fea695d1005d3d316e"
 
 [vars]
-# MapTiler anahtarı frontend'de tutulmaz; tile istekleri doğrudan kullanıcı tarayıcısından
-# MapTiler'a gider, bu yüzden burada gerekmez. Bu blok yalnızca Worker'a özel ayarlar içindir.
-ENVIRONMENT = "development"
+ENVIRONMENT = "production"
+
+[observability]
+enabled = true
