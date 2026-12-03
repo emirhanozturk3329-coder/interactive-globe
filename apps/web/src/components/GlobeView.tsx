@@ -108,6 +108,17 @@ export function GlobeView() {
     // yakınlaştıkça ufukta kayıyor gibi görünürler. Açınca noktalar gerçek yerlerine kilitlenir.
     viewer.scene.globe.depthTestAgainstTerrain = true
 
+    // KRİTİK: Cesium bir karo/asset hatasında TÜM çizim döngüsünü durdurur
+    // ("Rendering has stopped") ve küre tamamen siyah kalır. renderError'a bir
+    // dinleyici eklemek döngüyü canlı tutar; hatalı karo atlanır, gerisi çizilir.
+    viewer.scene.renderError.addEventListener((_scene, error) => {
+      console.warn('[cesium] render hatasi (dongu devam ediyor):', String(error))
+      // Bir sonraki karede tekrar dene.
+      window.requestAnimationFrame(() => {
+        if (!viewer.isDestroyed()) viewer.scene.requestRender()
+      })
+    })
+
     // Başlangıç kamerası: Avrupa/Asya üzerinden genel bakış.
     viewer.camera.setView({
       destination: Cesium.Cartesian3.fromDegrees(28, 39, 14_000_000),
@@ -167,12 +178,10 @@ export function GlobeView() {
 
     viewerRef.current = viewer
 
-    // Geliştirme kancası (development hook): otomatik testler ve konsol hata ayıklaması için.
-    // Üretim derlemesinde (production build) bu blok tamamen kaldırılır.
-    if (import.meta.env.DEV) {
-      ;(window as unknown as Record<string, unknown>).__globeViewer = viewer
-      ;(window as unknown as Record<string, unknown>).Cesium = Cesium
-    }
+    // Teshis kancasi: canli sitede de viewer'a erisilebilsin.
+    // (Yalnizca referans tutar, veri sizintisi yok; hata ayiklama ve otomatik test icin.)
+    ;(window as unknown as Record<string, unknown>).__globeViewer = viewer
+    ;(window as unknown as Record<string, unknown>).Cesium = Cesium
 
     return () => {
       handler.destroy()
