@@ -122,3 +122,44 @@ export type NewsTopic = 'world' | 'technology' | 'science'
 export function getNews(topic: NewsTopic) {
   return request<NewsItem[]>(`/api/news?topic=${topic}`)
 }
+
+/* ---------- Yangınlar (fires) ---------- */
+
+export type FireEvent = {
+  id: string
+  title: string
+  isWildfire: boolean
+  lon: number
+  lat: number
+  date: string
+  magnitude: number | null
+  magnitudeUnit: string | null
+  source: string
+  sourceUrl: string
+}
+
+export function getFires(params: { days?: number; status?: 'open' | 'all' } = {}) {
+  const query = new URLSearchParams({
+    days: String(params.days ?? 30),
+    status: params.status ?? 'open',
+  })
+  return request<FireEvent[]>(`/api/layers/fires?${query.toString()}`)
+}
+
+/* ---------- Hava durumu (weather) ---------- */
+
+export type WeatherPoint = {
+  id: string
+  name: string
+  lon: number
+  lat: number
+  temperature: number | null
+  windSpeed: number | null
+  windDirection: number | null
+  weatherCode: number | null
+  isDay: boolean
+}
+
+export function getWeather() {
+  return request<WeatherPoint[]>('/api/layers/weather')
+}

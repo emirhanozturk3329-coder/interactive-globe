@@ -2,15 +2,17 @@ import { withCache } from './cache'
 import { corsPreflight, fail, json, ok } from './http'
 import { fetchTleSet } from './providers/celestrak'
 import { fetchFinance } from './providers/finance'
+import { fetchFires } from './providers/fires'
 import { fetchNews, type NewsTopic } from './providers/news'
 import { fetchEarthquakes } from './providers/usgs'
+import { fetchWeather } from './providers/weather'
 
 export interface Env {
   CACHE?: KVNamespace
   ENVIRONMENT?: string
 }
 
-const VERSION = '0.2.0'
+const VERSION = '0.3.0'
 const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
@@ -159,13 +161,62 @@ const routes: Route[] = [
       })
     },
   },
-]
 
-// Faz 2+ icin planlanan uc noktalar (endpoint) — sozlesme burada gorunur.
+  // ---- Faz 3: ek veri katmanları ----
+
+  {
+    method: 'GET',
+    path: '/api/layers/fires',
+    handler: async ({ env, url, ctx }) => {
+      const days = clamp(num(url.searchParams.get('days'), 30), 1, 365)
+      const status = url.searchParams.get('status') === 'all' ? 'all' : 'open'
+
+      const result = await withCache(
+        env.CACHE,
+        `fires:${days}:${status}:v1`,
+        1800, // 30 dk
+        () => fetchFires(days, status),
+        (value) => Array.isArray(value) && value.length > 0,
+        ctx,
+      )
+
+      return ok(result.value, {
+        source: 'NASA EONET',
+        count: Array.isArray(result.value) ? result.value.length : 0,
+        days,
+        status,
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
+
+  {
+    method: 'GET',
+    path: '/api/layers/weather',
+    handler: async ({ env, ctx }) => {
+      const result = await withCache(
+        env.CACHE,
+        'weather:v1',
+        600, // 10 dk
+        fetchWeather,
+        (value) => Array.isArray(value) && value.length > 0,
+        ctx,
+      )
+
+      return ok(result.value, {
+        source: 'Open-Meteo',
+        count: Array.isArray(result.value) ? result.value.length : 0,
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
+]
+// Faz 3-4 icin planlanan uc noktalar (endpoint) — sozlesme burada gorunur.
+// Not: /api/layers/fires ve /api/layers/weather artik calisiyor, listeden cikarildi.
 const PLANNED = [
   '/api/layers/flights',
-  '/api/layers/fires',
-  '/api/layers/weather',
   '/api/layers/outages',
   '/api/briefing',
   '/api/query',

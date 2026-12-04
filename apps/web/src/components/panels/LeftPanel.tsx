@@ -12,8 +12,8 @@ const LAYER_ORDER: LayerId[] = [
   'outages',
 ]
 
-/** Faz 1'de gerçekten veri bağlanacak katmanlar. Diğerleri "planlandı" olarak işaretlenir. */
-const READY_LAYERS: LayerId[] = ['earthquakes', 'satellites']
+/** Faz 1-3'te gerçekten veri bağlanmış katmanlar. Diğerleri "planlandı" olarak işaretlenir. */
+const READY_LAYERS: LayerId[] = ['earthquakes', 'satellites', 'fires', 'weather']
 
 function LayerRow({ layer }: { layer: LayerId }) {
   const { t } = useTranslation()

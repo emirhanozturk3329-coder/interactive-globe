@@ -5,9 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useEarthquakes } from '../hooks/useEarthquakes'
+import { useFires } from '../hooks/useFires'
 import { useTle } from '../hooks/useTle'
+import { useWeather } from '../hooks/useWeather'
 import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
+import { createFireLayer, type FireLayer } from '../layers/fires'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
+import { createWeatherLayer, type WeatherLayer } from '../layers/weather'
 import { flyToPoint, registerCamera } from '../lib/camera'
 import type { Earthquake } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
@@ -56,6 +60,8 @@ export function GlobeView() {
   const viewerRef = useRef<Cesium.Viewer | null>(null)
   const quakeLayerRef = useRef<EarthquakeLayer | null>(null)
   const satLayerRef = useRef<SatelliteLayer | null>(null)
+  const fireLayerRef = useRef<FireLayer | null>(null)
+  const weatherLayerRef = useRef<WeatherLayer | null>(null)
   // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
   const quakesRef = useRef<Earthquake[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
@@ -65,6 +71,8 @@ export function GlobeView() {
   const basemap = useAppStore((s) => s.basemap)
   const quakeVisible = useAppStore((s) => s.layers.earthquakes)
   const satLayerOn = useAppStore((s) => s.layers.satellites)
+  const fireVisible = useAppStore((s) => s.layers.fires)
+  const weatherVisible = useAppStore((s) => s.layers.weather)
   const isLive = useAppStore((s) => s.timeWindow.live)
 
   // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
@@ -73,6 +81,8 @@ export function GlobeView() {
 
   const earthquakes = useEarthquakes()
   const tle = useTle()
+  const fires = useFires()
+  const weather = useWeather()
 
   // Viewer ve katmanlar yalnızca bir kez oluşturulur.
   useEffect(() => {
@@ -129,6 +139,8 @@ export function GlobeView() {
 
     quakeLayerRef.current = createEarthquakeLayer(viewer)
     satLayerRef.current = createSatelliteLayer(viewer)
+    fireLayerRef.current = createFireLayer(viewer)
+    weatherLayerRef.current = createWeatherLayer(viewer)
     registerCamera(viewer)
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
@@ -190,8 +202,12 @@ export function GlobeView() {
       registerCamera(null)
       quakeLayerRef.current?.destroy()
       satLayerRef.current?.destroy()
+      fireLayerRef.current?.destroy()
+      weatherLayerRef.current?.destroy()
       quakeLayerRef.current = null
       satLayerRef.current = null
+      fireLayerRef.current = null
+      weatherLayerRef.current = null
       if (!viewer.isDestroyed()) viewer.destroy()
       viewerRef.current = null
     }
@@ -283,6 +299,20 @@ export function GlobeView() {
     viewerRef.current?.scene.requestRender()
   }, [tle.data])
 
+  // Yangın verisi değişince entity'leri güncelle.
+  useEffect(() => {
+    if (!fireLayerRef.current || !fires.data) return
+    fireLayerRef.current.update(fires.data.data)
+    viewerRef.current?.scene.requestRender()
+  }, [fires.data])
+
+  // Hava durumu verisi değişince entity'leri güncelle.
+  useEffect(() => {
+    if (!weatherLayerRef.current || !weather.data) return
+    weatherLayerRef.current.update(weather.data.data)
+    viewerRef.current?.scene.requestRender()
+  }, [weather.data])
+
   // Katman anahtarları.
   useEffect(() => {
     quakeLayerRef.current?.setVisible(quakeVisible)
@@ -293,6 +323,16 @@ export function GlobeView() {
     satLayerRef.current?.setVisible(satVisible)
     viewerRef.current?.scene.requestRender()
   }, [satVisible])
+
+  useEffect(() => {
+    fireLayerRef.current?.setVisible(fireVisible)
+    viewerRef.current?.scene.requestRender()
+  }, [fireVisible])
+
+  useEffect(() => {
+    weatherLayerRef.current?.setVisible(weatherVisible)
+    viewerRef.current?.scene.requestRender()
+  }, [weatherVisible])
 
   // Uydular sürekli hareket eder. requestRenderMode her kareyi çizmediği için,
   // yalnızca uydu katmanı açıkken 5 FPS'lik bir yenileme döngüsü çalıştırılır.
