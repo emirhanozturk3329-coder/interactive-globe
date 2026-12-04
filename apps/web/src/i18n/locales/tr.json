@@ -104,5 +104,13 @@
     "id": "Kayıt no",
     "zoomCloser": "Daha yakın",
     "hint": "Bir deprem noktasına tıklayın → ayrıntılar"
+  },
+  "fire": {
+    "typeWildfire": "Yangın",
+    "typePrescribed": "Kontrollü Yakma",
+    "date": "Son gözlem",
+    "size": "Büyüklük",
+    "source": "Kaynak",
+    "sourceLink": "Olay kaydı"
   }
 }

@@ -1,7 +1,7 @@
 ﻿import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import type { Earthquake } from '../services/api'
+import type { Earthquake, FireEvent } from '../services/api'
 
 export type BasemapId = 'street' | 'satellite' | 'dark'
 
@@ -63,6 +63,7 @@ export type AppState = {
   timeWindow: TimeWindow
   ui: { leftPanel: boolean; rightPanel: boolean }
   selectedQuake: SelectedQuake
+  selectedFire: FireEvent | null
 
   setBasemap: (basemap: BasemapId) => void
   toggleLayer: (layer: LayerId) => void
@@ -75,6 +76,7 @@ export type AppState = {
   goLive: () => void
   togglePanel: (panel: 'leftPanel' | 'rightPanel') => void
   setSelectedQuake: (quake: SelectedQuake) => void
+  setSelectedFire: (fire: FireEvent | null) => void
 }
 
 export const useAppStore = create<AppState>()(
@@ -93,6 +95,7 @@ export const useAppStore = create<AppState>()(
       timeWindow: liveWindow(1),
       ui: { leftPanel: true, rightPanel: true },
       selectedQuake: null,
+      selectedFire: null,
 
       setBasemap: (basemap) => set({ basemap }),
       toggleLayer: (layer) =>
@@ -117,7 +120,11 @@ export const useAppStore = create<AppState>()(
       togglePanel: (panel) =>
         set((state) => ({ ui: { ...state.ui, [panel]: !state.ui[panel] } })),
 
-      setSelectedQuake: (quake) => set({ selectedQuake: quake }),
+      setSelectedQuake: (quake) =>
+        // İki detay kartı aynı anda açılmasın.
+        set({ selectedQuake: quake, selectedFire: null }),
+      setSelectedFire: (fire) =>
+        set({ selectedFire: fire, selectedQuake: null }),
     }),
     {
       name: 'globe.state',

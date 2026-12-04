@@ -9,7 +9,8 @@ import type { WeatherPoint } from '../services/api'
  * mavi (soğuk) → yeşil → sarı → kırmızı (sıcak).
  */
 
-const WEATHER_ID_PREFIX = 'weather-'
+/** Entity id öneki — tıklama işleyicisi bu önekle ayırt eder. */
+export const WEATHER_ID_PREFIX = 'weather-'
 
 /** WMO hava durumu kodunu kısa simgeye çevirir. */
 function weatherIcon(code: number | null): string {

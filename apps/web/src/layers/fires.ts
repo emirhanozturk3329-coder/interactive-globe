@@ -6,7 +6,7 @@ import type { FireEvent } from '../services/api'
  * Yangın katmanı (NASA EONET).
  *
  * Görsel ayrım:
- *  - Gerçek yangın (isWildfire) → turuncu-kırmızı, dolu nokta
+ *  - Gerçek yangın (isWildfire) → turuncu, dolu nokta
  *  - Kontrollü yakma (prescribed) → soluk gri, küçük nokta
  * Boyut, büyüklüğe (acre) göre ölçeklenir (logaritmik, 500 acre taban).
  */
@@ -27,6 +27,8 @@ function sizeForAcres(acres: number | null): number {
 export type FireLayer = {
   update: (items: FireEvent[]) => void
   setVisible: (visible: boolean) => void
+  /** Seçili yangını görsel olarak öne çıkarır (büyütür + beyaz halka). */
+  setSelected: (entityId: string | null) => void
   destroy: () => void
 }
 
@@ -52,6 +54,11 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
           id: `${FIRE_ID_PREFIX}${fire.id}`,
           name: fire.title,
           position: Cesium.Cartesian3.fromDegrees(fire.lon, fire.lat, 0),
+          // Vurgu için gerekli alanları entity üzerinde taşı.
+          properties: new Cesium.PropertyBag({
+            acres: fire.magnitude,
+            isWildfire: fire.isWildfire,
+          }),
           point: {
             pixelSize: size,
             color: color.withAlpha(fire.isWildfire ? 0.9 : 0.45),
@@ -73,6 +80,29 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
 
     setVisible(visible) {
       dataSource.show = visible
+    },
+
+    setSelected(entityId) {
+      for (const entity of dataSource.entities.values) {
+        const props = entity.properties
+        const acres = props?.acres?.getValue(Cesium.JulianDate.now())
+        const isWild = props?.isWildfire?.getValue(Cesium.JulianDate.now())
+        const baseSize = isWild ? sizeForAcres(typeof acres === 'number' ? acres : null) : 5
+        const baseColor = Cesium.Color.fromCssColorString(
+          isWild ? WILDFIRE_COLOR : PRESCRIBED_COLOR,
+        )
+        const isSelected = entityId !== null && entity.id === entityId
+
+        if (entity.point) {
+          entity.point.pixelSize = new Cesium.ConstantProperty(
+            isSelected ? Math.max(14, baseSize * 1.8) : baseSize,
+          )
+          entity.point.outlineWidth = new Cesium.ConstantProperty(isSelected ? 3 : 1.5)
+          entity.point.outlineColor = new Cesium.ConstantProperty(
+            isSelected ? Cesium.Color.WHITE.withAlpha(0.9) : baseColor.withAlpha(0.35),
+          )
+        }
+      }
     },
 
     destroy() {

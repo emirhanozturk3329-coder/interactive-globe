@@ -103,6 +103,14 @@
     "coords": "Coordinates",
     "id": "Event ID",
     "zoomCloser": "Zoom closer",
-    "hint": "Click an earthquake dot → details"
+    "hint": "Click an earthquake or fire dot for details"
+  },
+  "fire": {
+    "typeWildfire": "Wildfire",
+    "typePrescribed": "Prescribed Burn",
+    "date": "Last observed",
+    "size": "Size",
+    "source": "Source",
+    "sourceLink": "Event record"
   }
 }

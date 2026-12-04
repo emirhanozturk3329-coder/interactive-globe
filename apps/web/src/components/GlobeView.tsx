@@ -9,12 +9,13 @@ import { useFires } from '../hooks/useFires'
 import { useTle } from '../hooks/useTle'
 import { useWeather } from '../hooks/useWeather'
 import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
-import { createFireLayer, type FireLayer } from '../layers/fires'
+import { createFireLayer, FIRE_ID_PREFIX, type FireLayer } from '../layers/fires'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
-import { createWeatherLayer, type WeatherLayer } from '../layers/weather'
+import { createWeatherLayer, WEATHER_ID_PREFIX, type WeatherLayer } from '../layers/weather'
 import { flyToPoint, registerCamera } from '../lib/camera'
-import type { Earthquake } from '../services/api'
+import type { Earthquake, FireEvent, WeatherPoint } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
+import { FireDetailCard } from './FireDetailCard'
 import { QuakeDetailCard } from './QuakeDetailCard'
 
 /**
@@ -64,6 +65,8 @@ export function GlobeView() {
   const weatherLayerRef = useRef<WeatherLayer | null>(null)
   // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
   const quakesRef = useRef<Earthquake[]>([])
+  const firesRef = useRef<FireEvent[]>([])
+  const weatherRef = useRef<WeatherPoint[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
   /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
   const [tilesLoading, setTilesLoading] = useState(true)
@@ -158,13 +161,17 @@ export function GlobeView() {
         })
       }
 
-      // Tıklanabilir bir deprem noktası üzerinde miyiz?
+      // Tıklanabilir bir nesne (deprem, yangın, hava) üzerinde miyiz?
       const picked = viewer.scene.pick(movement.endPosition) as
         | { id?: Cesium.Entity }
         | undefined
       const pickedId = picked?.id?.id
-      viewer.scene.canvas.style.cursor =
-        typeof pickedId === 'string' && pickedId.startsWith(QUAKE_ID_PREFIX) ? 'pointer' : ''
+      const clickable =
+        typeof pickedId === 'string' &&
+        (pickedId.startsWith(QUAKE_ID_PREFIX) ||
+          pickedId.startsWith(FIRE_ID_PREFIX) ||
+          pickedId.startsWith(WEATHER_ID_PREFIX))
+      viewer.scene.canvas.style.cursor = clickable ? 'pointer' : ''
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
     // Deprem noktasına tıkla -> detay panelini aç + kamerayı oraya uçur.
@@ -172,22 +179,47 @@ export function GlobeView() {
       const picked = viewer.scene.pick(click.position) as { id?: Cesium.Entity } | undefined
       const entity = picked?.id
       const id = entity?.id
+      const store = useAppStore.getState()
 
-      // Boş alana tıklama: seçimi temizle (vurgu abonelikten otomatik temizlenir).
-      if (!entity || typeof id !== 'string' || !id.startsWith(QUAKE_ID_PREFIX)) {
-        useAppStore.getState().setSelectedQuake(null)
+      // Boş alana tıklama: tüm seçimleri temizle.
+      if (!entity || typeof id !== 'string') {
+        store.setSelectedQuake(null)
+        store.setSelectedFire(null)
         return
       }
 
-      // Entity'de yalnızca konum/magnitüd var; tam kayıt (yer adı, USGS linki) veri
-      // listesinde durur. id -> kayıt eşleşmesi oradan yapılır.
-      const quakeId = id.slice(QUAKE_ID_PREFIX.length)
-      const quake = quakesRef.current.find((q) => q.id === quakeId)
-      if (!quake) return
+      // --- Deprem ---
+      if (id.startsWith(QUAKE_ID_PREFIX)) {
+        const quakeId = id.slice(QUAKE_ID_PREFIX.length)
+        const quake = quakesRef.current.find((q) => q.id === quakeId)
+        if (!quake) return
 
-      // Vurgu, store aboneliği üzerinden uygulanır (tek kaynak).
-      useAppStore.getState().setSelectedQuake(quake)
-      flyToPoint(quake.lon, quake.lat, 900_000, 1.4)
+        store.setSelectedQuake(quake)
+        flyToPoint(quake.lon, quake.lat, 900_000, 1.4)
+        return
+      }
+
+      // --- Yangın ---
+      if (id.startsWith(FIRE_ID_PREFIX)) {
+        const fireId = id.slice(FIRE_ID_PREFIX.length)
+        const fire = firesRef.current.find((f) => f.id === fireId)
+        if (!fire) return
+
+        store.setSelectedFire(fire)
+        flyToPoint(fire.lon, fire.lat, 700_000, 1.4)
+        return
+      }
+
+      // --- Hava durumu ---
+      if (id.startsWith(WEATHER_ID_PREFIX)) {
+        const weatherId = id.slice(WEATHER_ID_PREFIX.length)
+        const point = weatherRef.current.find((w) => w.id === weatherId)
+        if (!point) return
+
+        // Hava noktasının kendi detay kartı yok; kamera yaklaşıp bilgi balonu açılır.
+        flyToPoint(point.lon, point.lat, 400_000, 1.2)
+        return
+      }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
 
     viewerRef.current = viewer
@@ -261,11 +293,19 @@ export function GlobeView() {
   // Seçim değişince vurgu (boyut/halka) güncellensin.
   useEffect(() => {
     const unsubscribe = useAppStore.subscribe((state, prev) => {
-      if (state.selectedQuake?.id === prev.selectedQuake?.id) return
-      quakeLayerRef.current?.setSelected(
-        state.selectedQuake ? `${QUAKE_ID_PREFIX}${state.selectedQuake.id}` : null,
-      )
-      viewerRef.current?.scene.requestRender()
+      if (state.selectedQuake?.id !== prev.selectedQuake?.id) {
+        quakeLayerRef.current?.setSelected(
+          state.selectedQuake ? `${QUAKE_ID_PREFIX}${state.selectedQuake.id}` : null,
+        )
+        viewerRef.current?.scene.requestRender()
+      }
+
+      if (state.selectedFire?.id !== prev.selectedFire?.id) {
+        fireLayerRef.current?.setSelected(
+          state.selectedFire ? `${FIRE_ID_PREFIX}${state.selectedFire.id}` : null,
+        )
+        viewerRef.current?.scene.requestRender()
+      }
     })
     return unsubscribe
   }, [])
@@ -302,13 +342,23 @@ export function GlobeView() {
   // Yangın verisi değişince entity'leri güncelle.
   useEffect(() => {
     if (!fireLayerRef.current || !fires.data) return
-    fireLayerRef.current.update(fires.data.data)
+    const items = fires.data.data
+    firesRef.current = items
+    fireLayerRef.current.update(items)
+
+    // Seçili yangın listede kaldıysa koru, düştüyse temizle.
+    const selected = useAppStore.getState().selectedFire
+    if (selected && !items.some((f) => f.id === selected.id)) {
+      useAppStore.getState().setSelectedFire(null)
+    }
+
     viewerRef.current?.scene.requestRender()
   }, [fires.data])
 
   // Hava durumu verisi değişince entity'leri güncelle.
   useEffect(() => {
     if (!weatherLayerRef.current || !weather.data) return
+    weatherRef.current = weather.data.data
     weatherLayerRef.current.update(weather.data.data)
     viewerRef.current?.scene.requestRender()
   }, [weather.data])
@@ -384,8 +434,9 @@ export function GlobeView() {
         </div>
       )}
 
-      {/* Seçili depremin ayrıntıları */}
+      {/* Seçili nesnenin ayrıntıları */}
       <QuakeDetailCard />
+      <FireDetailCard />
     </div>
   )
 }
