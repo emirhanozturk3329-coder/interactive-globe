@@ -1,0 +1,631 @@
+# Interactive Globe — Proje Dokümanı
+
+> Bu dosya projenin **tek kaynaklı tam kaydıdır**: ne yaptık, neden yaptık, nerede duruyoruz, ne kaldı.
+> Son güncelleme: **4 Aralık 2026**
+
+---
+
+## 1. Künye (Kimlik Kartı)
+
+| Alan | Değer |
+|---|---|
+| **Proje adı** | Interactive Globe |
+| **Tür** | 3D interaktif veri görselleştirme platformu (web) |
+| **Başlangıç** | 29 Kasım 2026 |
+| **Durum** | Yayında (canlı), Faz 6'ya kadar tamamlandı, Faz 3-4-5 bekliyor |
+| **Kod satırı** | 2.486 satır TypeScript/TSX |
+| **İzlenen dosya** | 58 |
+| **Commit sayısı** | 22 |
+| **Aylık maliyet** | **0 TL** (tamamı ücretsiz planlar) |
+| **Diller** | Türkçe + İngilizce (arayüzde canlı geçiş) |
+
+### Canlı adresler
+
+| Bileşen | Adres |
+|---|---|
+| **Site** | https://emirhanozturk3329-coder.github.io/interactive-globe/ |
+| **API** | https://globe-api.globe-api.workers.dev |
+| **Kaynak kod** | https://github.com/emirhanozturk3329-coder/interactive-globe |
+| **Repo ayarları** | https://github.com/emirhanozturk3329-coder/interactive-globe/settings/pages |
+
+### Altyapı kimlikleri
+
+| Alan | Değer |
+|---|---|
+| GitHub kullanıcı adı | `emirhanozturk3329-coder` |
+| Cloudflare hesap ID | `12e3202d2ed7577853a8c5a2c669e9f9` |
+| Cloudflare e-posta | `emirhanozturk3329@gmail.com` |
+| Workers alt alan adı | `globe-api` |
+| KV namespace id | `1aac1d70d4b043fea695d1005d3d316e` |
+| GitHub Actions değişkeni | `VITE_API_BASE` = Worker adresi |
+
+---
+
+## 2. Proje Nedir, Neden Yapıldı
+
+**Tek cümle:** Dünyayı **3D küre** üzerinde canlı veri katmanlarıyla gösteren, zaman içinde gezilebilen bir veri platformu.
+
+### Referans projeden farkı
+
+Bu proje, ilham aldığı "Interactive Map" tarzı sitelerin bir kopyası değil; **veriden sonuç çıkarma** iddiası taşıyan bir sürüm:
+
+| Referans (veri görüntüleyici) | Bu proje (içgörü motoru) |
+|---|---|
+| "Deprem oldu, burada kırmızı nokta" | "Son 24 saatte 73 deprem, en büyüğü M5.7, ortalama derinlik 27 km" |
+| Statik paneller | Zaman ekseninde gezilebilen (1970 → bugün) katmanlar |
+| Genel haber/finans listesi | Yakında: bölgeye bağlı AI brifing + doğal dil sorgu |
+| Kullanıcı sadece izler | Yakında: bölge/eşik tanımlayıp bildirim alma |
+
+### Hedef kitle
+
+Portfolyo / bitirme-jüri sunumu, veri görselleştirme meraklıları.
+
+### Temel kısıt
+
+**Tamamen ücretsiz.** Hiçbir servis kredi kartı veya ödeme gerektirmez: GitHub Pages + Cloudflare Workers/KV + anahtarsız veri kaynakları.
+
+### Kapsam dışı (bilinçli olarak yapılmıyor)
+
+- Kullanıcı hesabı / kimlik doğrulama / veritabanı
+- Kullanıcı dosyası yükleme
+- Rehberli tur (story mode)
+- Olay korelasyon motoru (deprem ↔ haber ↔ piyasa)
+
+> Bu maddeler sonradan eklenebilir; mimari engellemiyor.
+
+---
+
+## 3. Mimari
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  KULLANICI TARAYICISI                                           │
+│  ├── Arayüz (statik dosyalar)      → GitHub Pages               │
+│  └── /api/* istekleri              → Cloudflare Worker           │
+└───────────────────────────────┬──────────────────────────────────┘
+                                │
+                    ┌───────────▼───────────┐
+                    │  Cloudflare Worker     │
+                    │  globe-api             │
+                    │  ├── proxy + normalize │
+                    │  ├── KV önbellek       │
+                    │  └── hata yönetimi     │
+                    └───────────┬───────────┘
+                                │
+        ┌───────────────────────┼───────────────────────┐
+        ▼                       ▼                       ▼
+   USGS (deprem)          CelesTrak / wheretheiss   Frankfurter (döviz)
+   BBC RSS (haber)        CoinPaprika (kripto)      Esri / OSM (harita)
+```
+
+### Kritik tasarım ilkeleri
+
+1. **API anahtarı yok** — hiçbir servis anahtar gerektirmiyor. Sızıntı riski sıfır.
+2. **Sunucu yok** — sadece statik dosya + sunucusuz fonksiyon. Bakım maliyeti yok.
+3. **Önbellek zorunlu** — her dış çağrı KV'den geçer; hedef cache-hit oranı %85+.
+4. **Tek zarflı yanıt** — tüm API yanıtları `{ data, meta }` biçiminde.
+5. **Arayüz anahtarları hiç görmez** — gerçek API çağrıları Worker'da.
+
+---
+
+## 4. Teknoloji Yığını
+
+### Arayüz (`apps/web`)
+
+| Paket | Sürüm | Ne işe yarıyor |
+|---|---|---|
+| React | 19.3 | Arayüz kütüphanesi |
+| TypeScript | 7.0 | Tip güvenliği |
+| Vite | 8.4 | Geliştirme sunucusu + build |
+| **CesiumJS** | 1.147 | 3D dünya motoru (WGS84, terrain, entity API) |
+| Tailwind CSS | 4.3 | Stil (tema tek yerde: `@theme` bloğu) |
+| Zustand | 5.1 | Global durum (harita altlığı, katmanlar, zaman penceresi, seçim) |
+| TanStack Query | 5.108 | Sunucu durumu (cache, refetch, loading) |
+| i18next + react-i18next | 27.2 / 18.0 | TR/EN çoklu dil |
+| **satellite.js** | **6.0.2** | TLE → konum hesabı (SGP4) |
+| Recharts | 3.11 | Grafikler — **kurulu ama henüz kullanılmıyor** |
+| oxlint | 1.94 | Lint |
+
+> **Neden satellite.js 6.0.2?** 7.x sürümü WASM + top-level await kullanıyor; Vite 8 ile derlenmiyor. 6.0.2 saf JS.
+
+### Sunucu (`workers/api`)
+
+| Paket | Sürüm | Ne işe yarıyor |
+|---|---|---|
+| wrangler | 4.169 | Cloudflare CLI (dev + deploy) |
+| @cloudflare/workers-types | 5.x | Worker tip tanımları |
+| TypeScript | 5.7 | Tip güvenliği |
+
+### Platformlar
+
+| Ne | Nerede | Ücretsiz limit |
+|---|---|---|
+| Arayüz barındırma | GitHub Pages | 100 GB trafik/ay |
+| API | Cloudflare Workers | 100.000 istek/gün |
+| Önbellek | Cloudflare KV | 100.000 okuma/gün, 1.000 yazma/gün |
+
+---
+
+## 5. Klasör Yapısı
+
+```
+interactive-globe/
+├── apps/web/                       # Arayüz
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── GlobeView.tsx       # 3D sahne, harita altlıkları, etkileşim (EN BÜYÜK DOSYA)
+│   │   │   ├── QuakeDetailCard.tsx # Tıklanan depremin detay kartı
+│   │   │   ├── TopBar.tsx          # Üst bar: API durumu, altlık, dil
+│   │   │   ├── TimelineBar.tsx     # Zaman yolculuğu çubuğu
+│   │   │   └── panels/
+│   │   │       ├── LeftPanel.tsx           # Katman anahtarları
+│   │   │       ├── EarthquakeSummary.tsx   # Deprem özeti (dağılım, en büyük...)
+│   │   │       ├── RightPanel.tsx          # Sağ panel kabuğu
+│   │   │       ├── FinancePanel.tsx        # Döviz + kripto
+│   │   │       └── NewsPanel.tsx           # BBC haberleri
+│   │   ├── hooks/                  # useEarthquakes, useTle, useFinance, useNews
+│   │   ├── layers/                 # earthquakes.ts, satellites.ts (Cesium entity üreticileri)
+│   │   ├── lib/                    # camera.ts (flyTo köprüsü), time.ts (göreli zaman)
+│   │   ├── i18n/                   # index.ts + locales/{tr,en}.json
+│   │   ├── services/api.ts         # API istemcisi + tipler
+│   │   ├── stores/appStore.ts      # Zustand (tek store)
+│   │   └── index.css               # Tema (@theme bloğu — renkler burada)
+│   ├── scripts/copy-cesium.mjs     # Cesium statik dosyalarını public/ altına kopyalar
+│   └── vite.config.ts              # base yol, kod bölme, proxy
+├── workers/api/
+│   ├── src/
+│   │   ├── index.ts                # Router + 5 uç nokta
+│   │   ├── cache.ts                # KV önbellek (ctx.waitUntil, bozuk kayıt kurtarma)
+│   │   ├── http.ts                 # JSON zarfları + CORS
+│   │   └── providers/              # usgs, celestrak, finance, news
+│   └── wrangler.toml               # KV binding, ortam
+├── .github/workflows/deploy.yml    # GitHub Actions → Pages
+├── PROJE_DOKUMANI.md               # ← bu dosya
+├── PLAN.md                         # Faz planı ve kararlar
+├── DEPLOY.md                       # Yayın rehberi (adım adım)
+└── README.md                       # Kısa tanıtım + kurulum
+```
+
+---
+
+## 6. Veri Kaynakları
+
+Hepsi **anahtarsız** (keyless).
+
+| Veri | Kaynak | Anahtar | Önbellek (TTL) | Not |
+|---|---|---|---|---|
+| Depremler | USGS FDSN | ❌ | 5 dk (canlı) / 1 sa (son 7 gün) / 7 gün (arşiv) | 1900'den bugüne arşiv |
+| Uydu TLE | CelesTrak `stations.txt` | ❌ | 1 sa | **Cloudflare IP'lerinden timeout** |
+| ISS yedeği | wheretheiss.at | ❌ | (aynı) | Cloudflare'den erişilebilir |
+| Döviz | Frankfurter (ECB) | ❌ | 15 dk | USD/EUR/GBP/JPY → TRY |
+| Kripto | CoinPaprika | ❌ | 15 dk | BTC, ETH (USD) |
+| Haberler | BBC RSS | ❌ | 30 dk | world / technology / science |
+| Uydu görüntüsü | Esri World Imagery | ❌ | tarayıcı | "Uydu" teması |
+| Koyu harita | Esri World Dark Gray + Reference | ❌ | tarayıcı | "Koyu" teması (etiketli) |
+| Sokak haritası | OpenStreetMap | ❌ | tarayıcı | **Varsayılan tema** |
+
+### Elenen kaynaklar ve nedenleri
+
+| Kaynak | Neden elendi |
+|---|---|
+| MapTiler | Anahtarsız 403 döndürüyor; ücretsiz kota için hesap zorunlu |
+| CARTO (koyu tema) | Artık "API KEY REQUIRED" placeholder karo döndürüyor |
+| Stadia Maps | 401 (anahtar istiyor) |
+| CoinGecko / Kraken / Coinbase | TLS hatası (bu ağdan erişilemiyor) → CoinPaprika |
+| GNews | Günlük 100 istek sınırı → BBC RSS (sınırsız) |
+
+---
+
+## 7. API Sözleşmesi
+
+Tüm yanıtlar tek zarfta:
+
+```json
+{
+  "data": "...",
+  "meta": { "servedAt": "2026-12-04T...", "source": "...", "cached": true, "cachedAt": "..." }
+}
+```
+
+Hata yanıtı:
+
+```json
+{ "error": { "message": "...", "path": "/api/x", "kind": "upstream" | "internal" } }
+```
+
+### Uç noktalar
+
+| Uç nokta | Parametreler | Önbellek | Durum |
+|---|---|---|---|
+| `GET /api/health` | — | — | ✅ çalışıyor |
+| `GET /api/earthquakes` | `from`, `to`, `minmag`, `limit` | 5 dk / 1 sa / 7 gün | ✅ çalışıyor |
+| `GET /api/orbit/tle` | — | 1 sa | ⚠️ ilk istek 60-70 sn |
+| `GET /api/finance` | — | 15 dk | ✅ çalışıyor |
+| `GET /api/news` | `topic=world\|technology\|science` | 30 dk | ✅ çalışıyor |
+| `GET /api/layers/flights` | — | — | ❌ Faz 3 (501 döner) |
+| `GET /api/layers/fires` | — | — | ❌ Faz 3 |
+| `GET /api/layers/weather` | — | — | ❌ Faz 3 |
+| `GET /api/layers/outages` | — | — | ❌ Faz 3 |
+| `GET /api/briefing` | — | — | ❌ Faz 4 |
+| `POST /api/query` | — | — | ❌ Faz 4 |
+
+### Deprem eşiği kuralı (önemli)
+
+USGS tek istekte **en fazla 20.000 olay** döndürür. Sabit düşük eşik kullanılırsa geniş pencerede veri kesilir ve noktalar rastgele kaybolur. Bu yüzden eşik pencereyle ölçeklenir:
+
+| Pencere | minmag | limit |
+|---|---|---|
+| ≤ 2 gün | 2.5 | 2.000 |
+| ≤ 31 gün | 3.0 | 5.000 |
+| ≤ 366 gün | 4.0 | 12.000 |
+| daha geniş | 5.0 | 20.000 |
+
+Kullanıcıya panelde "M3.0+ ve üzeri gösteriliyor" notu çıkar — **gizli veri kesme yok.**
+
+---
+
+## 8. Çalışan Özellikler (Detaylı)
+
+### 8.1 3D Dünya
+- Cesium küre, sürükle-döndür, tekerlek-yakınlaş
+- Üç harita altlığı: **Sokak (OSM, varsayılan)** / Uydu (Esri) / Koyu (Esri Dark Gray + etiket)
+- Gece/gündüz aydınlatması **kapalı** (gece tarafı tamamen karanlık oluyordu)
+- Sadece değişince çizim (`requestRenderMode`) → fan/CPU dostu
+- İmleç koordinatı sol altta canlı gösterilir
+
+### 8.2 Deprem Katmanı
+- USGS'ten canlı veri, magnitüde göre renk + boyut:
+  - M6.0+ kırmızı (18px) · M5.0+ turuncu (14px) · M4.0+ sarı (11px) · <4.0 teal (8px)
+- Noktalar **yüzeye sabit** (`CLAMP_TO_GROUND` + derinlik testi) — yakınlaşınca kaymaz
+- Kürenin **arkasındaki** noktalar görünmez (doğru derinlik testi)
+- **Noktaya tıkla** → detay kartı + kamera oraya uçar
+- Boş alana tıkla → seçim temizlenir
+- Fare nokta üzerindeyken imleç "el" olur
+
+### 8.3 Deprem Detay Kartı
+Sağ üstte yüzer kart:
+- Renkli magnitüd rozeti
+- Yer adı, tam zaman + göreli zaman ("2 saat önce")
+- Derinlik + sınıf (sığ <70 / orta <300 / derin)
+- Koordinat, USGS kayıt no
+- Eylemler: **Daha yakın** (400 km'ye uçar) · **USGS ↗** (olay sayfası)
+- Seçili nokta büyür + beyaz halka alır
+- Zaman değişince seçim otomatik temizlenir
+
+### 8.4 Uydu Takibi
+- ISS: `wheretheiss.at` yedeğinden TLE → `satellite.js` (SGP4) ile konum
+- Puan + etiket + 90 dakikalık yörünge izi (glow çizgi)
+- Konum her çizimde yeniden hesaplanır (canlı hareket)
+- **Tiangong: yok** (bkz. Bilinen Sorunlar #2)
+- Geçmiş modda uydular gizlenir + gerekçe yazılır (TLE epoch'u bugüne ait)
+
+### 8.5 Zaman Yolculuğu
+- Alt şeritte scrubber: **1970 → bugün**, günlük adım
+- Pencere genişliği: **24sa / 7g / 30g / 1y**
+- `CANLI` / `GEÇMİŞ` rozeti → tıkla, bugüne dön
+- Canlıda pencere "şimdi"ye göre kayar; geçmişte seçili ana göre
+- Pencere değişince deprem özeti ve harita otomatik güncellenir
+
+### 8.6 Deprem Özeti (sol panel)
+- Toplam sayı + pencere etiketi
+- Magnitüd dağılımı (renkli çubuklar)
+- En büyük deprem → tıkla, kamerayı oraya uçur
+- En son deprem + göreli zaman
+- Ortalama derinlik, sığ/derin dağılımı
+- Eşik notu (pencere genişliğine göre)
+
+### 8.7 Piyasalar Paneli
+- Döviz: USD/TRY, EUR/TRY, GBP/TRY, JPY/TRY (Frankfurter "1 TRY = X" verisini ters çevirir)
+- Kripto: BTC, ETH (USD, 24s değişim %)
+- Güncelleme saati
+
+### 8.8 Haberler Paneli
+- BBC World akışı, 8 başlık, kaynak + saat
+- Yeni sekmede açılır
+
+### 8.9 Arayüz
+- Koyu lacivert + teal tema (tek yerde: `index.css` → `@theme`)
+- **TR/EN canlı geçiş** (seçim `localStorage`'da)
+- API durumu göstergesi (çevrimiçi/çevrimdışı + sürüm)
+- Yükleme göstergesi ("Harita yükleniyor…")
+- Hata durumunda **gerçek hata mesajı** gösterilir (teknik detay dahil)
+
+---
+
+## 9. Faz Geçmişi (Ne Yapıldı)
+
+| Faz | İçerik | Tarih | Durum |
+|---|---|---|---|
+| **0** | İskelet: Vite+React+TS, Cesium, Tailwind teması, TR/EN, Worker `/api/health`, GitHub Pages workflow, git | 29 Kas | ✅ |
+| **1** | Deprem katmanı, ISS/Tiangong, piyasa paneli, haber paneli, 3 harita altlığı | 29 Kas | ✅ |
+| **2** | Zaman yolculuğu: 1970→bugün scrubber, 4 pencere ön ayarı, ölçeklenen eşik | 30 Kas | ✅ |
+| **2b** | Deprem detay kartı + seçim vurgusu + kamera uçuşu | 30 Kas | ✅ |
+| **2c** | Render performansı: boşta 60 FPS → 0.2 FPS | 30 Kas | ✅ |
+| **2d** | `/api/earthquakes` 500 hatası + cache onarımı | 1 Ara | ✅ |
+| **Deploy** | GitHub Pages + Cloudflare Workers canlıya alma | 3 Ara | ✅ |
+| **2e** | Canlıda harita düzeltmeleri (CARTO, aydınlatma, renderError, kod bölme) | 3-4 Ara | ✅ |
+| **3** | Uçuş / yangın / hava / internet kesintisi katmanları | — | ⏳ sırada |
+| **4** | AI brifing + doğal dil sorgu | — | ⏳ |
+| **5** | Watchlist + PWA | — | ⏳ |
+| **6** | Cila: Lighthouse, erişilebilirlik, code-splitting ince ayar | — | ⏳ |
+
+---
+
+## 10. Bulunan ve Düzeltilen Hatalar (Teknik Kayıt)
+
+Bu bölüm projenin gerçek mühendislik geçmişidir — her biri üretimde görülen bir arıza.
+
+### 10.1 Deprem noktaları yakınlaşınca kayıyordu
+**Belirti:** Zoom yapınca noktalar ufukta yer değiştiriyordu.
+**Neden:** `disableDepthTestDistance = Infinity` → kürenin arkasındaki noktalar önden görünüyordu.
+**Çözüm:** `globe.depthTestAgainstTerrain = true` + `disableDepthTestDistance = 0` + `CLAMP_TO_GROUND`.
+
+### 10.2 `/api/earthquakes` rastgele 500 dönüyordu
+**Belirti:** Bazen 500, tekrar denemek çözmüyordu (kalıcı bozuk anahtar).
+**Teşhis:** KV'deki değer **tam 4094 byte'ta kesilmiş** (`{"v":[{...,"lat":51.536` — cümle ortasında).
+**Kök neden:** `void kv.put(...)` ile "ateşle-unut" yazma; yanıt dönünce isolate kapanıp yazma yarıda kalıyordu.
+**Çözüm:** `ctx.waitUntil()` + bozuk kayıt kurtarma (okuma patlarsa anahtarı sil) + zarf doğrulaması + 8 MB cache sınırı.
+**Kanıt:** Küçük pencere 867 ms → **10 ms**; 3 MB'lık arşiv 5047 ms → **140 ms**.
+
+### 10.3 CelesTrak boş yanıtı 1 saat cache'leniyordu
+**Belirti:** Uydular 1 saat boyunca "TLE ALINAMADI" gösterdi.
+**Neden:** Negatif önbellek — geçici hata da cache'e yazılıyordu.
+**Çözüm:** `withCache`'e `isValid` doğrulayıcı; boş sonuç cache'e yazılmıyor.
+
+### 10.4 Cesium karo hatasında tüm çizim duruyordu
+**Belirti:** Harita tamamen siyah, hiç karo isteği yok.
+**Neden:** Cesium bir asset hatasında **tüm render döngüsünü** durduruyor (`"Rendering has stopped"`).
+**Çözüm:** `scene.renderError` dinleyicisi eklendi → döngü canlı kalıyor, hatalı karo atlanıyor.
+
+### 10.5 Dünya'nın gece tarafı kapkaranlıktı
+**Belirti:** Yıldızlar görünüyor, Dünya görünmüyor.
+**Neden:** `globe.enableLighting = true` — aydınlatma açıkken gece tarafı siyah.
+**Çözüm:** Kapatıldı (veri odaklı haritada her zaman aydınlık doğru).
+
+### 10.6 CARTO karoları "API KEY REQUIRED"
+**Belirti:** Koyu temada dünyanın etrafında "API KEY REQUIRED" yazısı.
+**Neden:** CARTO ücretsiz kullanımı sonlandırmış; placeholder görsel dönüyor.
+**Çözüm:** Esri World Dark Gray (zemin) + Esri Dark Gray Reference (etiket) ile değiştirildi.
+
+### 10.7 Cloudflare Workers'ta cross-request promise hatası
+**Belirti:** `/api/orbit/tle` → 500, mesaj: *"This promise was created by a request that has since ended..."*
+**Neden:** Modül seviyesindeki `inFlight` map'i, bir isteğin promise'ini başka istekte bekliyordu. Cloudflare bunu yasaklıyor.
+**Çözüm:** In-flight dedupe kaldırıldı; her istek kendi yüklemesini yapar, KV ikinciyi hızlı yanıtlar.
+
+### 10.8 `satellite.js` 7.x derlenmiyordu
+**Neden:** WASM + top-level await, Vite 8 ile uyumsuz.
+**Çözüm:** 6.0.2'ye sabitlendi (saf JS).
+
+### 10.9 Cesium statik dosyaları dev modda sunulmuyordu
+**Neden:** `vite-plugin-static-copy` dev sunucusunda dosya servis etmiyordu (SPA fallback HTML dönüyordu).
+**Çözüm:** `scripts/copy-cesium.mjs` → `public/cesiumStatic`'e kopyalama (postinstall + build öncesi).
+
+### 10.10 Geliştirme ortamı kurulum sorunları
+- PowerShell betik izni kapalıydı → `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser`
+- Git kurulu değildi → x64 sürüm kuruldu
+- Git PATH'te yoktu → tam yolla çağrıldı
+
+---
+
+## 11. Bilinen Sorunlar ve Sınırlar (Dürüst Liste)
+
+| # | Sorun | Etki | Durum / Plan |
+|---|---|---|---|
+| 1 | **İlk yükleme yavaş** | Cesium 4.7 MB (gzip ~1.4 MB) + 342 statik dosya | Kod bölme yapıldı; daha fazlası için Cesium'u tembel yükleme (Faz 6) |
+| 2 | **Tiangong uydusu yok** | CelesTrak, Cloudflare IP'lerinden 25 sn timeout | Ücretsiz yedek kaynak bulunamadı. Panel yalnızca erişilebilen uyduları listeliyor |
+| 3 | **TLE ilk isteği 60-70 sn** | CelesTrak timeout + yedek zinciri | Sonraki istekler 0.4 sn (cache). İyileştirme: zamanlanmış ön-ısıtma (cron) |
+| 4 | Recharts kurulu ama kullanılmıyor | Gereksiz bağımlılık (~150 KB) | Faz 4'te grafik için kullanılacak ya da kaldırılacak |
+| 5 | `apps/web/README.md` Vite şablonu | Kafa karıştırıcı | Silinecek |
+| 6 | Lisans belirtilmemiş | Belirsizlik | Karar bekliyor (MIT önerilir) |
+| 7 | Headless test ölçümleri yanıltıcı | Ağ yavaşlığı gerçek kullanıcıyı yansıtmıyor | Gerçek tarayıcıda doğrulama tercih ediliyor |
+| 8 | KV ücretsiz planı günde 1.000 yazma | Yoğun trafikte sınır | TTL'ler uzun tutuldu; gerekirse artırılır |
+
+---
+
+## 12. Kalan İşler (Yol Haritası)
+
+### Faz 3 — Ek Veri Katmanları ⏳ *(sıradaki)*
+**Tahmini: 2-3 saat**
+
+| Katman | Kaynak | Anahtar | Zorluk |
+|---|---|---|---|
+| ✈️ Uçuşlar | OpenSky Network | ❌ (opsiyonel hesap) | Orta — bbox sorgusu, 10 sn cache |
+| 🔥 Yangınlar | NASA FIRMS | ✅ ücretsiz | Kolay — hotspot CSV |
+| 🌦️ Hava durumu | Open-Meteo | ❌ | Kolay — lat/lon sorgusu |
+| 📡 İnternet kesintileri | Cloudflare Radar | ✅ ücretsiz | Orta |
+
+**Kabul kriteri:** 4 katman bağımsız açılıp kapanıyor, her biri kendi TTL'iyle cache'leniyor, 4 katman açıkken FPS ≥ 30.
+
+> **Öneri:** Önce 2 tanesiyle başla (yangın + hava, ikisi de kolay). Çalıştığını görünce diğer ikisini ekle. "Yarım kalmış 4 özellik" yerine "çalışan 2 özellik".
+
+### Faz 4 — AI Brifing + Doğal Dil Sorgu
+**Tahmini: 2 saat**
+- Groq API (ücretsiz tier), `llama-3.3-70b`
+- `/api/briefing?region=tr&lang=tr` → saatlik özet
+- `POST /api/query { q, lang }` → **doğrulanmış filtre nesnesi** döner (serbest metin değil)
+- LLM halüsinasyonu veri katmanına sızamaz — sadece bilinen parametreleri doldurur
+- Arayüzde brifing paneli + sorgu çubuğu
+
+### Faz 5 — Watchlist + PWA
+**Tahmini: 1 saat**
+- Kural oluşturma: bölge (bbox) + eşik (minmag)
+- `localStorage`'da saklama
+- Notification API ile tarayıcı bildirimi
+- Service worker + manifest → "Ana ekrana ekle"
+
+### Faz 6 — Cila
+**Tahmini: 2 saat**
+- Cesium'u tembel yükleme (ilk yükleme 20 sn altına)
+- Lighthouse ≥ 85
+- Erişilebilirlik (klavye, ARIA)
+- Mobil responsive ince ayar
+- `apps/web/README.md` temizliği, lisans kararı
+
+---
+
+## 13. Tasarım Kararları ve Gerekçeleri
+
+| Karar | Gerekçe |
+|---|---|
+| **Cesium** (Mapbox/Three.js yerine) | WGS84, terrain, entity API, yörünge çizimi hazır |
+| **Workers + KV** (VPS yerine) | Ücretsiz, bakım yok, global edge, secret saklama |
+| **Tek Zustand store** | Redux karmaşası yok; küçük proje |
+| **Tek `timeWindow` durumu** | Zaman yolculuğu tüm katmanlara tek noktadan yayılır |
+| **API anahtarı yok** | Sızıntı riski sıfır; sıfır kayıt |
+| **TR/EN arayüzde canlı geçiş** | Portfolyo için iki dil şart |
+| **Renkler `@theme` bloğunda** | Görsel dil tek dosyadan değiştirilebilir |
+| **Noktalar yüzeye sabit** | Yanlış konum göstermektense doğru sabitleme |
+| **Uydular geçmiş modda kapalı** | TLE bugüne ait; 1995'te saçma konum üretir. Yanlış veri göstermektense gizlemek |
+| **Hata mesajı kullanıcıya gösterilir** | "Bir hata oluştu" yerine gerçek sebep (upstream/HTTP kodu) |
+| **`requestRenderMode`** | Boşta 60 FPS çizim dizüstü fanını sürekli çalıştırıyordu |
+
+---
+
+## 14. Ölçümler
+
+### Render performansı (headless Chrome, `postRender` sayacı)
+
+| Durum | Önce | Sonra |
+|---|---|---|
+| Uydular açık | 60 FPS | 7.4 FPS |
+| Uydular kapalı | 60 FPS | **0.2 FPS** (5 sn'de 1 kare) |
+
+### API önbellek etkisi
+
+| İstek | Cache yok | Cache var |
+|---|---|---|
+| Küçük pencere (24sa, ~30 KB) | 867 ms | **10 ms** |
+| Büyük pencere (10 yıl, ~3 MB) | 5047 ms | **140 ms** |
+| TLE | 68 sn | **0.4 sn** |
+
+### Canlı site yükleme (headless, yavaş ağ)
+
+| Aşama | Süre |
+|---|---|
+| Üst bar + paneller | ~60-90 sn |
+| 3D küre + ilk karolar | ~120-225 sn |
+| Sonraki açılışlar | Tarayıcı cache'inden hızlı |
+
+> **Not:** GitHub Pages gzip sunuyor (5.3 MB → 1.47 MB). Gerçek kullanıcıda süre daha kısa olmalı — **kullanıcı ölçümü bekleniyor.**
+
+### Paket boyutları (kod bölme sonrası)
+
+| Dosya | Boyut |
+|---|---|
+| `cesium-*.js` | 4.71 MB |
+| `react-*.js` | 0.24 MB |
+| `i18n-*.js` | 0.05 MB |
+| `index-*.js` | 0.04 MB |
+| `vendor-*.js` | 0.03 MB |
+| `cesiumStatic/` | 6.7 MB / 342 dosya |
+
+---
+
+## 15. Nasıl Çalıştırılır
+
+### Gereksinimler
+- Node.js 20+ (bu projede 26 kullanıldı)
+- npm 10+
+- Git
+
+### Geliştirme (iki terminal)
+
+```powershell
+# Terminal 1 — API (port 8787)
+cd C:\Users\Emirhan\Desktop\interactive-globe\workers\api
+npm run dev
+
+# Terminal 2 — Arayüz (port 5173)
+cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
+npm run dev
+```
+
+→ http://localhost:5173 (Vite, `/api/*` isteklerini otomatik 8787'ye yönlendirir)
+
+### Build
+
+```powershell
+cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
+$env:VITE_BASE_PATH = "/interactive-globe/"
+npm run build
+```
+
+> **Dikkat:** `cmd /c "set VAR=value && ..."` kullanma — cmd boşluğu değere katar ve `CESIUM_BASE_URL` bozulur. PowerShell'de `$env:VAR = "value"` kullan.
+
+### Yayın (deploy)
+
+**Arayüz** — otomatik: `git push` → GitHub Actions → Pages (2-3 dk)
+
+**API** — elle:
+```powershell
+cd C:\Users\Emirhan\Desktop\interactive-globe\workers\api
+npx wrangler deploy
+```
+
+Ayrıntılı rehber: [`DEPLOY.md`](./DEPLOY.md)
+
+---
+
+## 16. Sözlük (Terimler)
+
+| İngilizce | Türkçe | Bu projede |
+|---|---|---|
+| Tile | Harita karosu | Haritanın 256×256'lık parçaları |
+| Cache | Önbellek | Tekrar eden veriyi saklayıp hızlı sunma |
+| TTL (Time To Live) | Yaşam süresi | Önbellekteki verinin geçerlilik süresi |
+| Endpoint | Uç nokta | API'nin bir adresi (`/api/earthquakes`) |
+| Provider | Sağlayıcı | Dış veri kaynağı (USGS, CelesTrak) |
+| Layer | Katman | Harita üzerindeki veri grubu (deprem, uydu) |
+| Entity | Varlık | Cesium'da tek bir nesne (bir deprem noktası) |
+| TLE (Two-Line Element) | İki satırlı yörünge verisi | Uydu konum hesabı için parametreler |
+| SGP4 | — | TLE'den konum hesaplayan standart algoritma |
+| Scrubber | Zaman çubuğu | Zaman içinde gezinme kaydırıcısı |
+| Bbox (bounding box) | Sınırlayıcı kutu | Coğrafi dikdörtgen (güneybatı + kuzeydoğu) |
+| Quantization | Nicemleme | Model boyutunu küçültme (PCB projesi için) |
+| Fetch | Getirme | Sunucudan veri isteme |
+| Chunk | Paket parçası | Build çıktısının bölünmüş dosyası |
+| Lazy load | Tembel yükleme | Gerektiğinde yükleme |
+| gzip | — | Sıkıştırma (5.3 MB → 1.47 MB) |
+
+---
+
+## 17. Başka Bir Projeye Geçerken Bilinmesi Gerekenler
+
+Bu repoda **iki ayrı proje** var, karıştırılmamalı:
+
+### A) Bu proje — `interactive-globe` (web veri görselleştirme)
+- **Eğitim (training) yok** — hiçbir model eğitilmiyor
+- GPU gerekmez
+- Yapay zeka sadece Faz 4'te: **hazır model API'si** (Groq) kullanılacak
+- Yayında: GitHub Pages + Cloudflare
+
+### B) PCB hat tespiti — `PCB_Projem` (YOLOv8/v11, bitirme projesi)
+- **Eğitim var** — 7.002 train + 747 val görsel, 5 sınıf
+  (`open_circuit`, `short`, `mouse_bite`, `spur`, `spurious_copper`)
+- GPU gerekir (Kaggle T4 uygun: haftada 30 saat ücretsiz)
+- Veri seti: `evren_final.zip` (küçük harfli, Linux uyumlu)
+- Donanım hedefi: ESP32-S3-CAM + TFLite Micro (INT8)
+
+> İkisi ayrı klasörde, ayrı git deposunda. Karıştırmayın.
+
+---
+
+## 18. Değişiklik Günlüğü (Özet)
+
+| Tarih | Ne |
+|---|---|
+| 29 Kas 2026 | Faz 0: iskelet kuruldu, ilk commit |
+| 29 Kas 2026 | Faz 1: deprem + uydu + piyasa + haber çalışıyor |
+| 30 Kas 2026 | Faz 2: zaman yolculuğu (1970→bugün) |
+| 30 Kas 2026 | Faz 2b: deprem detay kartı |
+| 30 Kas 2026 | Faz 2c: render performansı (fan sorunu çözüldü) |
+| 1 Ara 2026 | Faz 2d: 500 hatası + KV cache onarımı |
+| 2 Ara 2026 | GitHub + Cloudflare hesapları açıldı |
+| 3 Ara 2026 | **Yayına alındı** (GitHub Pages + Workers) |
+| 3 Ara 2026 | Canlıda harita düzeltmeleri (CARTO, aydınlatma, renderError) |
+| 4 Ara 2026 | Kod bölme + OSM varsayılan + yükleme göstergesi |
+| 4 Ara 2026 | Cross-request promise hatası düzeltildi, bu doküman yazıldı |
+
+---
+
+*Bu doküman canlı projeyle senkron tutulmalıdır. Yeni özellik eklenince ilgili bölüm güncellenir.*

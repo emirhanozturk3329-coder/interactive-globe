@@ -3,6 +3,7 @@
 3D dünya üzerinde canlı veri katmanları: depremler, uydular, uçuşlar, yangınlar, hava durumu, internet kesintileri; yanında piyasa ve haber panelleri. Tamamen ücretsiz altyapıyla çalışacak şekilde tasarlandı (Cloudflare Workers + KV + GitHub Pages).
 
 Ayrıntılı yol haritası: [`PLAN.md`](./PLAN.md)
+**Kapsamlı proje dokümanı: [`PROJE_DOKUMANI.md`](./PROJE_DOKUMANI.md)**
 Yayın (deploy) adımları: [`DEPLOY.md`](./DEPLOY.md)
 
 ## Durum

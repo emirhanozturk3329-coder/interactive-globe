@@ -9,8 +9,8 @@
  *    bozuk anahtarı sil.
  *  - Cache yazması patlarsa -> yut, yanıtı etkileme.
  *  - Çok büyük yanıtlar cache'lenmez (KV'ye yazmak pahalı ve gereksiz).
- *  - Aynı anahtar için eşzamanlı istekler tek upstream çağrısında birleştirilir
- *    (in-flight dedupe). Bu, eşzamanlı KV yazımını da önler.
+ *  - Yazma `ctx.waitUntil()` ile execution context'e devredilir; yoksa yanıt
+ *    dönünce isolate kapanır ve büyük yazmalar yarıda kesilir (bozuk JSON).
  */
 
 export type CachedResult<T> = {
@@ -27,8 +27,17 @@ type Envelope<T> = { v: T; at: string }
  */
 const MAX_CACHE_BYTES = 8_000_000
 
-/** Aynı anahtar için devam eden yüklemeler (eşzamanlı istekleri birleştirir). */
-const inFlight = new Map<string, Promise<unknown>>()
+/**
+ * NOT: Modül seviyesinde "in-flight" promise haritası KULLANILMIYOR.
+ *
+ * Neden: Cloudflare Workers'ta bir istekte oluşturulan promise başka bir istekte
+ * beklenemez ("cross-request promise resolution" kısıtı). Böyle bir harita
+ * production'da şu hatayı verir:
+ *   "This promise was created by a request that has since ended, so it can never settle."
+ *
+ * Eşzamanlı istekleri birleştirmek yerine her istek kendi yüklemesini yapar;
+ * KV önbelleği (TTL + ctx.waitUntil ile yazıldığı için) sonraki isteği hızlı yanıtlar.
+ */
 
 function isEnvelope<T>(value: unknown): value is Envelope<T> {
   if (typeof value !== 'object' || value === null) return false
@@ -99,28 +108,14 @@ export async function withCache<T>(
     }
   }
 
-  // Aynı anahtar için zaten bir yükleme sürüyorsa onu bekle (tek upstream çağrısı).
-  const running = inFlight.get(key) as Promise<T> | undefined
-  if (running) {
-    return { value: await running, cached: true, cachedAt: new Date().toISOString() }
+  const value = await loader()
+  const at = new Date().toISOString()
+
+  if (kv && (!isValid || isValid(value))) {
+    writeCache(kv, key, value, at, ttlSeconds, ctx)
   }
 
-  const task = (async () => {
-    const value = await loader()
-    const at = new Date().toISOString()
-    if (kv && (!isValid || isValid(value))) {
-      writeCache(kv, key, value, at, ttlSeconds, ctx)
-    }
-    return value
-  })()
-
-  inFlight.set(key, task)
-  try {
-    const value = await task
-    return { value, cached: false, cachedAt: new Date().toISOString() }
-  } finally {
-    inFlight.delete(key)
-  }
+  return { value, cached: false, cachedAt: at }
 }
 
 /** Yeniden denemeli JSON getirme: 429 ve 5xx'te kısa bekleyip tekrar dener. */
