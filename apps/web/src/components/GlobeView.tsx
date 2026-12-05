@@ -6,6 +6,7 @@ import {
   Cartographic,
   Color,
   Credit,
+  EllipsoidTerrainProvider,
   EllipsoidalOccluder,
   Entity,
   type ImageryProvider,
@@ -125,6 +126,18 @@ export function GlobeView() {
       infoBox: false,
       selectionIndicator: false,
       creditContainer: document.createElement('div'),
+
+      // YILDIZ ARKA PLANI KAPALI.
+      // SkyBox 6 yüz + 6 doku dosyası (≈850 KB) indiriyor ve sadece süs.
+      // Onun yerine düz koyu zemin rengi kullanılıyor (aşağıda backgroundColor).
+      skyBox: false,
+      skyAtmosphere: false,
+
+      // ARAZİ (terrain) KAPALI — düz elipsoid.
+      // Varsayılan terrain, `approximateTerrainHeights.json` (98 KB) indirir ve
+      // bu proje yükseklik verisi kullanmıyor. Elipsoid hem daha hızlı hem yeterli.
+      terrainProvider: new EllipsoidTerrainProvider(),
+
       // PERFORMANS: Sahne yalnızca değiştiğinde çizilir (kamera hareketi, veri güncellemesi).
       // Kapalıyken Cesium boşta bile 60 FPS çizim yapar -> CPU/GPU sürekli meşgul, fan hızlanır.
       requestRenderMode: true,
