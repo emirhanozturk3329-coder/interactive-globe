@@ -1,7 +1,9 @@
 # Interactive Globe — Proje Dokümanı
 
 > Bu dosya projenin **tek kaynaklı tam kaydıdır**: ne yaptık, neden yaptık, nerede duruyoruz, ne kaldı.
-> Son güncelleme: **4 Aralık 2026**
+> Son güncelleme: **6 Aralık 2026**
+>
+> **Yeni oturumda önce oku:** [`OTURUM_DEVRAN.md`](./OTURUM_DEVRAN.md) — hızlı bağlam ve sıradaki iş.
 
 ---
 
@@ -12,10 +14,10 @@
 | **Proje adı** | Interactive Globe |
 | **Tür** | 3D interaktif veri görselleştirme platformu (web) |
 | **Başlangıç** | 29 Kasım 2026 |
-| **Durum** | Yayında (canlı), Faz 6'ya kadar tamamlandı, Faz 3-4-5 bekliyor |
-| **Kod satırı** | 2.486 satır TypeScript/TSX |
-| **İzlenen dosya** | 58 |
-| **Commit sayısı** | 22 |
+| **Durum** | Yayında (canlı) — Faz 0-2e, 3 (kısmi), 6 (kısmi) tamam. Faz 4-5 bekliyor |
+| **Kod satırı** | 3.672 satır TypeScript/TSX |
+| **İzlenen dosya** | 70 |
+| **Commit sayısı** | 31 |
 | **Aylık maliyet** | **0 TL** (tamamı ücretsiz planlar) |
 | **Diller** | Türkçe + İngilizce (arayüzde canlı geçiş) |
 
@@ -313,6 +315,18 @@ Sağ üstte yüzer kart:
 - En son deprem + göreli zaman
 - Ortalama derinlik, sığ/derin dağılımı
 - Eşik notu (pencere genişliğine göre)
+
+### 8.6b Yangın Katmanı (NASA EONET)
+- Turuncu = gerçek yangın, soluk gri = kontrollü yakma
+- Boyut büyüklüğe (acre) göre logaritmik: 500 acre ≈ 9px → 50.000 acre ≈ 20px
+- **Tıkla → detay kartı**: tür, son gözlem + göreli zaman, büyüklük (**"567 acre (~322 futbol sahası)"** gibi insan ölçeğinde), koordinat, kaynak (IRWIN) + olay kaydı linki
+- Seçili yangın büyür + beyaz halka, kamera 700 km'ye uçar
+
+### 8.6c Hava Durumu Katmanı (Open-Meteo)
+- 22 referans şehir (İstanbul, Ankara, Londra, Tokyo, New York, Sydney…)
+- Sıcaklığa göre renk: mavi (-10°C) → yeşil (10°C) → sarı (20°C) → kırmızı (30°C+)
+- Etiket: WMO hava simgesi + sıcaklık (`☀ 24°`), yalnızca yakınlaşınca görünür
+- Tıkla → kamera yaklaşır; balonda sıcaklık + rüzgar hızı/yönü
 
 ### 8.7 Piyasalar Paneli
 - Döviz: USD/TRY, EUR/TRY, GBP/TRY, JPY/TRY (Frankfurter "1 TRY = X" verisini ters çevirir)
