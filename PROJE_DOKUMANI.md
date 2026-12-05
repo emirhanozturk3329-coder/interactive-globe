@@ -411,7 +411,7 @@ Bu bölüm projenin gerçek mühendislik geçmişidir — her biri üretimde gö
 
 | # | Sorun | Etki | Durum / Plan |
 |---|---|---|---|
-| 1 | **İlk yükleme yavaş** | Cesium 4.7 MB (gzip ~1.4 MB) + 342 statik dosya | Kod bölme yapıldı; daha fazlası için Cesium'u tembel yükleme (Faz 6) |
+| 1 | ~~**İlk yükleme yavaş**~~ → **çözüldü** | Cesium 4.7 MB önden iniyordu | Tembel yükleme + tree-shaking: ilk boya 27 sn → **2.2 sn** (Fast 3G) |
 | 2 | **Tiangong uydusu yok** | CelesTrak, Cloudflare IP'lerinden 25 sn timeout | Ücretsiz yedek kaynak bulunamadı. Panel yalnızca erişilebilen uyduları listeliyor |
 | 3 | **TLE ilk isteği 60-70 sn** | CelesTrak timeout + yedek zinciri | Sonraki istekler 0.4 sn (cache). İyileştirme: zamanlanmış ön-ısıtma (cron) |
 | 4 | **Uçuş katmanı erişilemiyor** | Ücretsiz ADS-B kaynaklarının tamamı Cloudflare Worker'lardan engelli | Aşağıdaki tabloya bakın. Katman "ERİŞİLEMİYOR" olarak işaretlendi, API açık `503` dönüyor |
@@ -511,6 +511,25 @@ Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test e
 
 ## 14. Ölçümler
 
+### İlk yükleme (Fast 3G: 1.6 Mbps / 150 ms — CDP ile ölçüldü)
+
+| | Önce | Sonra | Kazanç |
+|---|---|---|---|
+| **İlk görünen içerik (FCP)** | ~27 sn (boş siyah ekran) | **2.2 sn** | **12×** |
+| Harita hazır | ~27 sn | 35 sn | — (karo yüklemesi eklenir) |
+| Önden inen JS (gzip) | 1.47 MB | **104 KB** | 14× |
+
+**Nasıl yapıldı:**
+1. **`React.lazy` + `Suspense`** — `GlobeView` (Cesium'u çeken tek bileşen) tembel yüklenir.
+   İskelet (üst bar, paneller, zaman çubuğu) anında çizilir; harita arka planda iner.
+2. **`lib/camera.ts` Cesium'dan ayrıldı** — paneller yalnızca fonksiyon çağırır, Cesium import etmez.
+   (Önceden paneller `flyToPoint` üzerinden Cesium'u çekiyordu → tüm uygulama bağımlıydı.)
+3. **Named import** (`import { Viewer, ... } from 'cesium'`) — ağaç sarsma (tree-shaking) çalışır.
+   `import * as Cesium` ağaç sarsmayı tamamen engelliyordu.
+   Sonuç: 4985 KB → **4220 KB** (ham), gzip 1374 → **1135 KB**.
+4. **`manualChunks` kaldırıldı** — elle bölme, Vite'ın preload yardımcısını Cesium chunk'ına
+   taşıyordu ve Cesium'u yine önden yüklüyordu.
+
 ### Render performansı (headless Chrome, `postRender` sayacı)
 
 | Durum | Önce | Sonra |
@@ -526,7 +545,7 @@ Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test e
 | Büyük pencere (10 yıl, ~3 MB) | 5047 ms | **140 ms** |
 | TLE | 68 sn | **0.4 sn** |
 
-### Canlı site yükleme (headless, yavaş ağ)
+### Canlı site yükleme (eski durum — arşiv)
 
 | Aşama | Süre |
 |---|---|
@@ -534,18 +553,18 @@ Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test e
 | 3D küre + ilk karolar | ~120-225 sn |
 | Sonraki açılışlar | Tarayıcı cache'inden hızlı |
 
-> **Not:** GitHub Pages gzip sunuyor (5.3 MB → 1.47 MB). Gerçek kullanıcıda süre daha kısa olmalı — **kullanıcı ölçümü bekleniyor.**
+> Bu ölçümler Cesium önden yüklenirken alındı. Tembel yükleme sonrası güncel
+> değerler için yukarıdaki "İlk yükleme (Fast 3G)" tablosuna bakın.
 
-### Paket boyutları (kod bölme sonrası)
+### Paket boyutları (tembel yükleme + tree-shaking sonrası, canlı)
 
-| Dosya | Boyut |
-|---|---|
-| `cesium-*.js` | 4.71 MB |
-| `react-*.js` | 0.24 MB |
-| `i18n-*.js` | 0.05 MB |
-| `index-*.js` | 0.04 MB |
-| `vendor-*.js` | 0.03 MB |
-| `cesiumStatic/` | 6.7 MB / 342 dosya |
+| Dosya | Ham | gzip | Ne zaman |
+|---|---|---|---|
+| `index-*.js` (iskelet) | 341 KB | **104 KB** | hemen |
+| `GlobeView-*.js` (Cesium + katmanlar) | 4220 KB | 1106 KB | iskelet sonrası |
+| `index-*.css` | 25 KB | 5 KB | hemen |
+| `GlobeView-*.css` (Cesium widget) | 24 KB | 5 KB | harita ile |
+| `cesiumStatic/` | 6.7 MB / 342 dosya | — | yalnızca istenen dosyalar (skybox 6×122 KB + 2 JSON) |
 
 ---
 
@@ -656,6 +675,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 4-5 Ara 2026 | **Faz 3 başladı:** yangın (NASA EONET) + hava durumu (Open-Meteo) katmanları canlıda |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
+| 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |
 
 ---
 
