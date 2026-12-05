@@ -1,23 +1,37 @@
-import * as Cesium from 'cesium'
-
 /**
- * Cesium viewer'a panellerden erişmek için küçük bir köprü (bridge).
+ * Kamera köprüsü (bridge) — panellerden haritaya erişim.
  *
- * Neden: Harita nesnesi GlobeView içinde yaşıyor, ama "en büyük depreme uç"
- * gibi eylemler sol panelden tetikleniyor. Store'a viewer koymak yerine
- * modül seviyesinde tek bir referans tutulur — viewer tek olduğu için yeterli.
+ * ÖNEMLİ: Bu dosya BİLİNÇLİ olarak Cesium'u import ETMEZ.
+ *
+ * Neden: "En büyük depreme uç" gibi eylemler panellerden tetikleniyor. Panel bir
+ * Cesium import etseydi, 4.7 MB'lık Cesium paketi uygulamanın tamamına bağlanır ve
+ * arayüz Cesium inmeden açılamazdı. Bunun yerine GlobeView (Cesium'u zaten yükleyen
+ * tek yer) buraya bir uygulama (handler) kaydeder; paneller sadece fonksiyon çağırır.
  */
 
-let viewer: Cesium.Viewer | null = null
+export type CameraHandlers = {
+  /** Kamerayı verilen noktaya uçurur. */
+  flyTo: (lon: number, lat: number, heightMeters: number, durationSeconds: number) => void
+  /** Sahneyi tek kare çizdirir (requestRenderMode ile gerekli). */
+  requestRender: () => void
+}
 
-export function registerCamera(v: Cesium.Viewer | null): void {
-  viewer = v
+let handlers: CameraHandlers | null = null
+
+/** GlobeView tarafından çağrılır. */
+export function registerCamera(next: CameraHandlers | null): void {
+  handlers = next
+}
+
+/** Harita hazır mı? (Cesium yüklendi mi) */
+export function isMapReady(): boolean {
+  return handlers !== null
 }
 
 export function flyToPoint(lon: number, lat: number, height = 2_500_000, duration = 1.8): void {
-  if (!viewer || viewer.isDestroyed()) return
-  viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(lon, lat, height),
-    duration,
-  })
+  handlers?.flyTo(lon, lat, height, duration)
+}
+
+export function requestRender(): void {
+  handlers?.requestRender()
 }

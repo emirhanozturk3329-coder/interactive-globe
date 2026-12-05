@@ -1,4 +1,12 @@
-import * as Cesium from 'cesium'
+import {
+  Cartesian2,
+  Cartesian3,
+  Color,
+  CustomDataSource,
+  DistanceDisplayCondition,
+  HeightReference,
+  Viewer,
+} from 'cesium'
 
 import type { WeatherPoint } from '../services/api'
 
@@ -27,14 +35,14 @@ function weatherIcon(code: number | null): string {
 }
 
 /** Sıcaklığa göre renk (buz mavisi → kırmızı). */
-function colorForTemp(temp: number | null): Cesium.Color {
-  if (temp == null) return Cesium.Color.fromCssColorString('#94a3b8')
-  if (temp <= -10) return Cesium.Color.fromCssColorString('#60a5fa')
-  if (temp <= 0) return Cesium.Color.fromCssColorString('#93c5fd')
-  if (temp <= 10) return Cesium.Color.fromCssColorString('#34d399')
-  if (temp <= 20) return Cesium.Color.fromCssColorString('#fbbf24')
-  if (temp <= 30) return Cesium.Color.fromCssColorString('#fb923c')
-  return Cesium.Color.fromCssColorString('#ef4444')
+function colorForTemp(temp: number | null): Color {
+  if (temp == null) return Color.fromCssColorString('#94a3b8')
+  if (temp <= -10) return Color.fromCssColorString('#60a5fa')
+  if (temp <= 0) return Color.fromCssColorString('#93c5fd')
+  if (temp <= 10) return Color.fromCssColorString('#34d399')
+  if (temp <= 20) return Color.fromCssColorString('#fbbf24')
+  if (temp <= 30) return Color.fromCssColorString('#fb923c')
+  return Color.fromCssColorString('#ef4444')
 }
 
 export type WeatherLayer = {
@@ -43,8 +51,8 @@ export type WeatherLayer = {
   destroy: () => void
 }
 
-export function createWeatherLayer(viewer: Cesium.Viewer): WeatherLayer {
-  const dataSource = new Cesium.CustomDataSource('weather')
+export function createWeatherLayer(viewer: Viewer): WeatherLayer {
+  const dataSource = new CustomDataSource('weather')
   void viewer.dataSources.add(dataSource)
 
   return {
@@ -59,13 +67,13 @@ export function createWeatherLayer(viewer: Cesium.Viewer): WeatherLayer {
         dataSource.entities.add({
           id: `${WEATHER_ID_PREFIX}${point.id}`,
           name: point.name,
-          position: Cesium.Cartesian3.fromDegrees(point.lon, point.lat, 0),
+          position: Cartesian3.fromDegrees(point.lon, point.lat, 0),
           point: {
             pixelSize: 8,
             color: color.withAlpha(0.9),
-            outlineColor: Cesium.Color.WHITE.withAlpha(0.6),
+            outlineColor: Color.WHITE.withAlpha(0.6),
             outlineWidth: 1.5,
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            heightReference: HeightReference.CLAMP_TO_GROUND,
             disableDepthTestDistance: 0,
           },
           label: {
@@ -73,11 +81,11 @@ export function createWeatherLayer(viewer: Cesium.Viewer): WeatherLayer {
             font: '600 11px Inter, system-ui, sans-serif',
             fillColor: color,
             showBackground: true,
-            backgroundColor: Cesium.Color.fromCssColorString('#0c1524').withAlpha(0.8),
-            backgroundPadding: new Cesium.Cartesian2(4, 2),
-            pixelOffset: new Cesium.Cartesian2(0, -18),
+            backgroundColor: Color.fromCssColorString('#0c1524').withAlpha(0.8),
+            backgroundPadding: new Cartesian2(4, 2),
+            pixelOffset: new Cartesian2(0, -18),
             // Etiketler yalnızca yakınlaşınca görünsün (kalabalık olmasın).
-            distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 8_000_000),
+            distanceDisplayCondition: new DistanceDisplayCondition(0, 8_000_000),
             disableDepthTestDistance: 0,
           },
           description: `

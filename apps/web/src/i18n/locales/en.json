@@ -73,7 +73,8 @@
     "magnitude": "Magnitude"
   },
   "globe": {
-    "loadingTiles": "Loading map…"
+    "loadingTiles": "Loading map…",
+    "loadingMap": "Preparing map…"
   },
   "summary": {
     "title": "Earthquake Summary",

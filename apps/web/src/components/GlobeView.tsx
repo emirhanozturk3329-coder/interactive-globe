@@ -1,6 +1,21 @@
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 
-import * as Cesium from 'cesium'
+import {
+  Cartesian2,
+  Cartesian3,
+  Cartographic,
+  Color,
+  Credit,
+  EllipsoidalOccluder,
+  Entity,
+  type ImageryProvider,
+  Math as CesiumMath,
+  SceneTransforms,
+  ScreenSpaceEventHandler,
+  ScreenSpaceEventType,
+  UrlTemplateImageryProvider,
+  Viewer,
+} from 'cesium'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -31,26 +46,26 @@ import { QuakeDetailCard } from './QuakeDetailCard'
  * Not 1: MapTiler kullanılmıyor çünkü anahtar olmadan 403 döndürüyor.
  * Not 2: CARTO kullanılmıyor — tile'lar artık "API KEY REQUIRED" placeholder döndürüyor.
  */
-function createImageryProvider(basemap: BasemapId): Cesium.ImageryProvider {
+function createImageryProvider(basemap: BasemapId): ImageryProvider {
   if (basemap === 'dark') {
-    return new Cesium.UrlTemplateImageryProvider({
+    return new UrlTemplateImageryProvider({
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      credit: new Cesium.Credit('Esri, HERE, Garmin, © OpenStreetMap contributors'),
+      credit: new Credit('Esri, HERE, Garmin, © OpenStreetMap contributors'),
       maximumLevel: 16,
     })
   }
   if (basemap === 'street') {
-    return new Cesium.UrlTemplateImageryProvider({
+    return new UrlTemplateImageryProvider({
       url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      credit: new Cesium.Credit('© OpenStreetMap contributors'),
+      credit: new Credit('© OpenStreetMap contributors'),
       maximumLevel: 19,
     })
   }
 
   // Dikkat: Esri şablonunda sıra {z}/{y}/{x} — Cesium {x}{y}{z} yer tutucularını destekler.
-  return new Cesium.UrlTemplateImageryProvider({
+  return new UrlTemplateImageryProvider({
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    credit: new Cesium.Credit('Esri, Maxar, Earthstar Geographics'),
+    credit: new Credit('Esri, Maxar, Earthstar Geographics'),
     maximumLevel: 19,
   })
 }
@@ -60,7 +75,7 @@ type Cursor = { lat: number; lon: number } | null
 export function GlobeView() {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
-  const viewerRef = useRef<Cesium.Viewer | null>(null)
+  const viewerRef = useRef<Viewer | null>(null)
   const quakeLayerRef = useRef<EarthquakeLayer | null>(null)
   const satLayerRef = useRef<SatelliteLayer | null>(null)
   const fireLayerRef = useRef<FireLayer | null>(null)
@@ -97,7 +112,7 @@ export function GlobeView() {
   useEffect(() => {
     if (!containerRef.current) return
 
-    const viewer = new Cesium.Viewer(containerRef.current, {
+    const viewer = new Viewer(containerRef.current, {
       baseLayer: false,
       baseLayerPicker: false,
       geocoder: false,
@@ -123,7 +138,7 @@ export function GlobeView() {
     // her zaman aydinlik gorunum daha dogru.
     viewer.scene.globe.enableLighting = false
     viewer.scene.globe.showGroundAtmosphere = true
-    viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#070d17')
+    viewer.scene.backgroundColor = Color.fromCssColorString('#070d17')
 
     // ÖNEMLİ: derinlik testi kapalıyken kürenin *arkasındaki* noktalar önden görünür;
     // yakınlaştıkça ufukta kayıyor gibi görünürler. Açınca noktalar gerçek yerlerine kilitlenir.
@@ -142,7 +157,7 @@ export function GlobeView() {
 
     // Başlangıç kamerası: Avrupa/Asya üzerinden genel bakış.
     viewer.camera.setView({
-      destination: Cesium.Cartesian3.fromDegrees(28, 39, 14_000_000),
+      destination: Cartesian3.fromDegrees(28, 39, 14_000_000),
     })
     viewer.scene.requestRender()
 
@@ -151,26 +166,40 @@ export function GlobeView() {
     fireLayerRef.current = createFireLayer(viewer)
     weatherLayerRef.current = createWeatherLayer(viewer)
     flightLayerRef.current = createFlightLayer(viewer)
-    registerCamera(viewer)
 
-    const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
+    // Panellerin haritaya erişebilmesi için köprüye uygulama kaydet.
+    // (Paneller Cesium'u import etmez — bkz. lib/camera.ts)
+    registerCamera({
+      flyTo: (lon, lat, height, duration) => {
+        if (viewer.isDestroyed()) return
+        viewer.camera.flyTo({
+          destination: Cartesian3.fromDegrees(lon, lat, height),
+          duration,
+        })
+      },
+      requestRender: () => {
+        if (!viewer.isDestroyed()) viewer.scene.requestRender()
+      },
+    })
+
+    const handler = new ScreenSpaceEventHandler(viewer.scene.canvas)
 
     // İmleç koordinatları (sol altta) + deprem noktası üzerindeyken "el" imleci.
-    handler.setInputAction((movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
+    handler.setInputAction((movement: ScreenSpaceEventHandler.MotionEvent) => {
       const cartesian = viewer.camera.pickEllipsoid(movement.endPosition, viewer.scene.globe.ellipsoid)
       if (!cartesian) {
         setCursor(null)
       } else {
-        const carto = Cesium.Cartographic.fromCartesian(cartesian)
+        const carto = Cartographic.fromCartesian(cartesian)
         setCursor({
-          lat: Cesium.Math.toDegrees(carto.latitude),
-          lon: Cesium.Math.toDegrees(carto.longitude),
+          lat: CesiumMath.toDegrees(carto.latitude),
+          lon: CesiumMath.toDegrees(carto.longitude),
         })
       }
 
       // Tıklanabilir bir nesne (deprem, yangın, hava) üzerinde miyiz?
       const picked = viewer.scene.pick(movement.endPosition) as
-        | { id?: Cesium.Entity }
+        | { id?: Entity }
         | undefined
       const pickedId = picked?.id?.id
       const clickable =
@@ -180,11 +209,11 @@ export function GlobeView() {
           pickedId.startsWith(WEATHER_ID_PREFIX) ||
           pickedId.startsWith(FLIGHT_ID_PREFIX))
       viewer.scene.canvas.style.cursor = clickable ? 'pointer' : ''
-    }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
+    }, ScreenSpaceEventType.MOUSE_MOVE)
 
     // Deprem noktasına tıkla -> detay panelini aç + kamerayı oraya uçur.
-    handler.setInputAction((click: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
-      const picked = viewer.scene.pick(click.position) as { id?: Cesium.Entity } | undefined
+    handler.setInputAction((click: ScreenSpaceEventHandler.PositionedEvent) => {
+      const picked = viewer.scene.pick(click.position) as { id?: Entity } | undefined
       const entity = picked?.id
       const id = entity?.id
       const store = useAppStore.getState()
@@ -238,14 +267,21 @@ export function GlobeView() {
         flyToPoint(flight.lon, flight.lat, 300_000, 1.2)
         return
       }
-    }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
+    }, ScreenSpaceEventType.LEFT_CLICK)
 
     viewerRef.current = viewer
 
     // Teshis kancasi: canli sitede de viewer'a erisilebilsin.
     // (Yalnizca referans tutar, veri sizintisi yok; hata ayiklama ve otomatik test icin.)
     ;(window as unknown as Record<string, unknown>).__globeViewer = viewer
-    ;(window as unknown as Record<string, unknown>).Cesium = Cesium
+    ;(window as unknown as Record<string, unknown>).Cesium = {
+      Cartesian2,
+      Cartesian3,
+      Cartographic,
+      EllipsoidalOccluder,
+      SceneTransforms,
+      Math: CesiumMath,
+    }
 
     return () => {
       handler.destroy()
@@ -275,7 +311,7 @@ export function GlobeView() {
     // Koyu temada zemin Esri Dark Gray; ülke/şehir adları için Esri etiket katmanı eklenir.
     if (basemap === 'dark') {
       viewer.imageryLayers.addImageryProvider(
-        new Cesium.UrlTemplateImageryProvider({
+        new UrlTemplateImageryProvider({
           url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
           maximumLevel: 16,
         }),

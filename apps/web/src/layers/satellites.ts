@@ -1,4 +1,13 @@
-import * as Cesium from 'cesium'
+import {
+  CallbackPositionProperty,
+  Cartesian2,
+  Cartesian3,
+  Color,
+  CustomDataSource,
+  DistanceDisplayCondition,
+  PolylineGlowMaterialProperty,
+  Viewer,
+} from 'cesium'
 import * as satellite from 'satellite.js'
 
 import type { TleBlock, TleResponse } from '../services/api'
@@ -33,14 +42,14 @@ export type SatelliteLayer = {
   destroy: () => void
 }
 
-export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
-  const dataSource = new Cesium.CustomDataSource('satellites')
+export function createSatelliteLayer(viewer: Viewer): SatelliteLayer {
+  const dataSource = new CustomDataSource('satellites')
   void viewer.dataSources.add(dataSource)
 
   // Konum hesabında kullanılacak an. Canlı modda her karede "şimdi"ye çekilir.
   let referenceMs: number | null = null
 
-  function addSat(block: TleBlock, key: string, label: string, color: Cesium.Color) {
+  function addSat(block: TleBlock, key: string, label: string, color: Color) {
     let satrec: satellite.SatRec
     try {
       satrec = satellite.twoline2satrec(block.line1, block.line2)
@@ -48,11 +57,11 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
       return
     }
 
-    const position = new Cesium.CallbackPositionProperty(() => {
+    const position = new CallbackPositionProperty(() => {
       const at = referenceMs ?? Date.now()
       const geo = geodeticAt(satrec, new Date(at))
       if (!geo) return undefined
-      return Cesium.Cartesian3.fromDegrees(geo.lon, geo.lat, geo.heightKm * 1000)
+      return Cartesian3.fromDegrees(geo.lon, geo.lat, geo.heightKm * 1000)
     }, false)
 
     dataSource.entities.add({
@@ -72,10 +81,10 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
         font: '600 10px Inter, system-ui, sans-serif',
         fillColor: color,
         showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString('#0c1524').withAlpha(0.75),
-        backgroundPadding: new Cesium.Cartesian2(4, 2),
-        pixelOffset: new Cesium.Cartesian2(0, -16),
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3.5e7),
+        backgroundColor: Color.fromCssColorString('#0c1524').withAlpha(0.75),
+        backgroundPadding: new Cartesian2(4, 2),
+        pixelOffset: new Cartesian2(0, -16),
+        distanceDisplayCondition: new DistanceDisplayCondition(0, 3.5e7),
         disableDepthTestDistance: 0,
       },
       path: {
@@ -83,7 +92,7 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
         leadTime: 5400,
         trailTime: 0,
         width: 1.5,
-        material: new Cesium.PolylineGlowMaterialProperty({
+        material: new PolylineGlowMaterialProperty({
           glowPower: 0.12,
           color: color.withAlpha(0.5),
         }),
@@ -94,9 +103,9 @@ export function createSatelliteLayer(viewer: Cesium.Viewer): SatelliteLayer {
   return {
     update(tle) {
       dataSource.entities.removeAll()
-      if (tle.iss) addSat(tle.iss, 'iss', 'ISS', Cesium.Color.fromCssColorString('#7ee3ff'))
+      if (tle.iss) addSat(tle.iss, 'iss', 'ISS', Color.fromCssColorString('#7ee3ff'))
       if (tle.tiangong) {
-        addSat(tle.tiangong, 'tiangong', 'TIANGONG', Cesium.Color.fromCssColorString('#f5b44a'))
+        addSat(tle.tiangong, 'tiangong', 'TIANGONG', Color.fromCssColorString('#f5b44a'))
       }
     },
 

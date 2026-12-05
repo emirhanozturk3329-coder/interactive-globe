@@ -1,4 +1,11 @@
-import * as Cesium from 'cesium'
+import {
+  Cartesian3,
+  Color,
+  CustomDataSource,
+  Math as CesiumMath,
+  NearFarScalar,
+  Viewer,
+} from 'cesium'
 
 import type { Flight } from '../services/api'
 
@@ -34,18 +41,18 @@ export type FlightLayer = {
 }
 
 /** İrtifaya göre renk: alçak (siyan) → yüksek (mor). */
-function colorForAltitude(altitude: number | null): Cesium.Color {
-  if (altitude == null) return Cesium.Color.fromCssColorString('#94a3b8')
+function colorForAltitude(altitude: number | null): Color {
+  if (altitude == null) return Color.fromCssColorString('#94a3b8')
   const km = altitude / 1000
-  if (km < 2) return Cesium.Color.fromCssColorString('#22d3ee')
-  if (km < 6) return Cesium.Color.fromCssColorString('#34d399')
-  if (km < 9) return Cesium.Color.fromCssColorString('#a3e635')
-  if (km < 11) return Cesium.Color.fromCssColorString('#facc15')
-  return Cesium.Color.fromCssColorString('#a78bfa')
+  if (km < 2) return Color.fromCssColorString('#22d3ee')
+  if (km < 6) return Color.fromCssColorString('#34d399')
+  if (km < 9) return Color.fromCssColorString('#a3e635')
+  if (km < 11) return Color.fromCssColorString('#facc15')
+  return Color.fromCssColorString('#a78bfa')
 }
 
-export function createFlightLayer(viewer: Cesium.Viewer): FlightLayer {
-  const dataSource = new Cesium.CustomDataSource('flights')
+export function createFlightLayer(viewer: Viewer): FlightLayer {
+  const dataSource = new CustomDataSource('flights')
   void viewer.dataSources.add(dataSource)
 
   return {
@@ -61,15 +68,15 @@ export function createFlightLayer(viewer: Cesium.Viewer): FlightLayer {
           id: `${FLIGHT_ID_PREFIX}${f.icao24}`,
           name: f.callsign ?? f.icao24,
           // Uçağı gerçek irtifasında göster.
-          position: Cesium.Cartesian3.fromDegrees(f.lon, f.lat, f.altitude ?? 8000),
+          position: Cartesian3.fromDegrees(f.lon, f.lat, f.altitude ?? 8000),
           billboard: {
             image,
             width: 18,
             height: 18,
             color,
-            rotation: Cesium.Math.toRadians(heading),
-            alignedAxis: Cesium.Cartesian3.UNIT_Z,
-            scaleByDistance: new Cesium.NearFarScalar(500_000, 1.2, 15_000_000, 0.35),
+            rotation: CesiumMath.toRadians(heading),
+            alignedAxis: Cartesian3.UNIT_Z,
+            scaleByDistance: new NearFarScalar(500_000, 1.2, 15_000_000, 0.35),
             disableDepthTestDistance: 0,
           },
           description: `

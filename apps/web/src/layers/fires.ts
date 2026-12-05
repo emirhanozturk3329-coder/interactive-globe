@@ -1,4 +1,13 @@
-import * as Cesium from 'cesium'
+import {
+  Cartesian3,
+  Color,
+  ConstantProperty,
+  CustomDataSource,
+  HeightReference,
+  JulianDate,
+  PropertyBag,
+  Viewer,
+} from 'cesium'
 
 import type { FireEvent } from '../services/api'
 
@@ -32,8 +41,8 @@ export type FireLayer = {
   destroy: () => void
 }
 
-export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
-  const dataSource = new Cesium.CustomDataSource('fires')
+export function createFireLayer(viewer: Viewer): FireLayer {
+  const dataSource = new CustomDataSource('fires')
   void viewer.dataSources.add(dataSource)
 
   return {
@@ -41,7 +50,7 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
       dataSource.entities.removeAll()
 
       for (const fire of items) {
-        const color = Cesium.Color.fromCssColorString(
+        const color = Color.fromCssColorString(
           fire.isWildfire ? WILDFIRE_COLOR : PRESCRIBED_COLOR,
         )
         const size = fire.isWildfire ? sizeForAcres(fire.magnitude) : 5
@@ -53,9 +62,9 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
         dataSource.entities.add({
           id: `${FIRE_ID_PREFIX}${fire.id}`,
           name: fire.title,
-          position: Cesium.Cartesian3.fromDegrees(fire.lon, fire.lat, 0),
+          position: Cartesian3.fromDegrees(fire.lon, fire.lat, 0),
           // Vurgu için gerekli alanları entity üzerinde taşı.
-          properties: new Cesium.PropertyBag({
+          properties: new PropertyBag({
             acres: fire.magnitude,
             isWildfire: fire.isWildfire,
           }),
@@ -64,7 +73,7 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
             color: color.withAlpha(fire.isWildfire ? 0.9 : 0.45),
             outlineColor: color.withAlpha(0.35),
             outlineWidth: 1.5,
-            heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+            heightReference: HeightReference.CLAMP_TO_GROUND,
             disableDepthTestDistance: 0,
           },
           description: `
@@ -85,21 +94,21 @@ export function createFireLayer(viewer: Cesium.Viewer): FireLayer {
     setSelected(entityId) {
       for (const entity of dataSource.entities.values) {
         const props = entity.properties
-        const acres = props?.acres?.getValue(Cesium.JulianDate.now())
-        const isWild = props?.isWildfire?.getValue(Cesium.JulianDate.now())
+        const acres = props?.acres?.getValue(JulianDate.now())
+        const isWild = props?.isWildfire?.getValue(JulianDate.now())
         const baseSize = isWild ? sizeForAcres(typeof acres === 'number' ? acres : null) : 5
-        const baseColor = Cesium.Color.fromCssColorString(
+        const baseColor = Color.fromCssColorString(
           isWild ? WILDFIRE_COLOR : PRESCRIBED_COLOR,
         )
         const isSelected = entityId !== null && entity.id === entityId
 
         if (entity.point) {
-          entity.point.pixelSize = new Cesium.ConstantProperty(
+          entity.point.pixelSize = new ConstantProperty(
             isSelected ? Math.max(14, baseSize * 1.8) : baseSize,
           )
-          entity.point.outlineWidth = new Cesium.ConstantProperty(isSelected ? 3 : 1.5)
-          entity.point.outlineColor = new Cesium.ConstantProperty(
-            isSelected ? Cesium.Color.WHITE.withAlpha(0.9) : baseColor.withAlpha(0.35),
+          entity.point.outlineWidth = new ConstantProperty(isSelected ? 3 : 1.5)
+          entity.point.outlineColor = new ConstantProperty(
+            isSelected ? Color.WHITE.withAlpha(0.9) : baseColor.withAlpha(0.35),
           )
         }
       }

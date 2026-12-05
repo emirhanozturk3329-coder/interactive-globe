@@ -17,23 +17,9 @@ export default defineConfig({
     CESIUM_BASE_URL: JSON.stringify(`${base}${cesiumBaseUrl}`),
   },
   build: {
-    // Cesium tek büyük paket (~5 MB). Parçalara bölmek ilk yüklemeyi hızlandırır:
-    // tarayıcı küçük paketleri paralel indirir ve uygulama kodunu daha erken çalıştırır.
-    chunkSizeWarningLimit: 1500,
-    rollupOptions: {
-      output: {
-        // FONKSİYON kullanılıyor (nesne değil): rolldown/vite 8'de nesne biçimi
-        // kütüphane adlarını doğru eşleştirmiyor.
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return
-          if (id.includes('cesium') || id.includes('@cesium')) return 'cesium'
-          if (id.includes('react') || id.includes('scheduler')) return 'react'
-          if (id.includes('i18next')) return 'i18n'
-          if (id.includes('recharts') || id.includes('d3-')) return 'charts'
-          return 'vendor'
-        },
-      },
-    },
+    // Cesium hâlâ büyük tek bir async paket (~4.7 MB) ama artık İLK yüklemede inmiyor:
+    // GlobeView React.lazy ile tembel yüklenir, arayüz iskeleti anında görünür.
+    chunkSizeWarningLimit: 5000,
   },
   server: {
     // Geliştirme sırasında /api istekleri yerel Worker'a gider.
