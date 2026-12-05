@@ -1,6 +1,7 @@
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 
 import {
+  ApproximateTerrainHeights,
   Cartesian2,
   Cartesian3,
   Cartographic,
@@ -112,6 +113,18 @@ export function GlobeView() {
   // Viewer ve katmanlar yalnızca bir kez oluşturulur.
   useEffect(() => {
     if (!containerRef.current) return
+
+    // `Assets/approximateTerrainHeights.json` (98 KB) indirimini engelle.
+    // Bu dosya yalnızca arazi yüksekliği tahmini için kullanılıyor; düz elipsoid +
+    // 2D karolarla çalıştığımız için gerekmiyor.
+    // NOT: Viewer oluşmadan ÖNCE yapılmalı — Cesium ilk çağrıda promise'i önbelleğe alıyor.
+    try {
+      ApproximateTerrainHeights._initPromise = Promise.resolve()
+      ApproximateTerrainHeights.initialize = () => Promise.resolve()
+      ApproximateTerrainHeights._terrainHeights = {}
+    } catch {
+      /* iç API değişirse sessizce geç: sadece 98 KB'lık bir optimizasyon */
+    }
 
     const viewer = new Viewer(containerRef.current, {
       baseLayer: false,
