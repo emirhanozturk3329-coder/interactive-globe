@@ -14,7 +14,9 @@
     "flights": "Flights",
     "fires": "Wildfires",
     "weather": "Weather",
-    "outages": "Internet Outages"
+    "outages": "Internet Outages",
+    "unavailable": "unavailable",
+    "unavailableHint": "Data source is unreachable from this infrastructure (free ADS-B services block datacenter IPs)."
   },
   "basemap": {
     "label": "Base Map",

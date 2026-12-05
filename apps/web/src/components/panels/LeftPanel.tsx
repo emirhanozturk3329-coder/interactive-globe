@@ -15,19 +15,27 @@ const LAYER_ORDER: LayerId[] = [
 /** Faz 1-3'te gerçekten veri bağlanmış katmanlar. Diğerleri "planlandı" olarak işaretlenir. */
 const READY_LAYERS: LayerId[] = ['earthquakes', 'satellites', 'fires', 'weather']
 
+/**
+ * Veri kaynağı altyapıdan erişilemeyen katmanlar.
+ * Uçuşlar: ücretsiz ADS-B kaynakları Cloudflare Worker'lardan engelli (bkz. PROJE_DOKUMANI.md).
+ */
+const UNAVAILABLE_LAYERS: LayerId[] = ['flights', 'outages']
+
 function LayerRow({ layer }: { layer: LayerId }) {
   const { t } = useTranslation()
   const enabled = useAppStore((s) => s.layers[layer])
   const toggleLayer = useAppStore((s) => s.toggleLayer)
   const ready = READY_LAYERS.includes(layer)
+  const unavailable = UNAVAILABLE_LAYERS.includes(layer)
 
   return (
     <button
       type="button"
       onClick={() => toggleLayer(layer)}
+      title={unavailable ? t('layers.unavailableHint') : undefined}
       className={`group flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors ${
         enabled ? 'bg-accent-soft/60' : 'hover:bg-surface-2'
-      }`}
+      } ${unavailable ? 'opacity-60' : ''}`}
     >
       <span
         className={`grid h-4 w-4 shrink-0 place-items-center rounded-sm border ${
@@ -45,10 +53,19 @@ function LayerRow({ layer }: { layer: LayerId }) {
         {t(`layers.${layer}`)}
       </span>
 
-      {!ready && (
-        <span className="rounded bg-surface-2 px-1 py-0.5 text-[9px] uppercase tracking-wide text-text-dim">
-          {t('common.planned')}
+      {unavailable ? (
+        <span
+          className="rounded bg-surface-2 px-1 py-0.5 text-[9px] uppercase tracking-wide text-warn"
+          title={t('layers.unavailableHint')}
+        >
+          {t('layers.unavailable')}
         </span>
+      ) : (
+        !ready && (
+          <span className="rounded bg-surface-2 px-1 py-0.5 text-[9px] uppercase tracking-wide text-text-dim">
+            {t('common.planned')}
+          </span>
+        )
       )}
     </button>
   )

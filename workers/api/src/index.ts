@@ -3,6 +3,7 @@ import { corsPreflight, fail, json, ok } from './http'
 import { fetchTleSet } from './providers/celestrak'
 import { fetchFinance } from './providers/finance'
 import { fetchFires } from './providers/fires'
+import { fetchFlights, WORLD_BBOX } from './providers/flights'
 import { fetchNews, type NewsTopic } from './providers/news'
 import { fetchEarthquakes } from './providers/usgs'
 import { fetchWeather } from './providers/weather'
@@ -12,7 +13,7 @@ export interface Env {
   ENVIRONMENT?: string
 }
 
-const VERSION = '0.3.0'
+const VERSION = '0.4.0'
 const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
@@ -212,11 +213,80 @@ const routes: Route[] = [
       })
     },
   },
+
+  {
+    method: 'GET',
+    path: '/api/layers/flights',
+    handler: async ({ env, url, ctx }) => {
+      // DURUM (4 Ara 2026): Ücretsiz ADS-B kaynaklarının hiçbiri Cloudflare
+      // Worker'larından erişilebilir değil:
+      //   OpenSky → bağlantı zaman aşımı (522)
+      //   adsb.fi / airplanes.live → 403 (veri merkezi IP engeli)
+      //   adsb.lol → 429 (kota tükenmiş, ratelimit-remaining: 0)
+      //   ücretsiz CORS proxy'leri → 403/429/522
+      // Bu yüzden uzun bir zaman aşımı beklemek yerine açık bir 503 dönüyoruz.
+      // Kaynak erişilebilir hale gelirse FLIGHTS_ENABLED = true yapılması yeterli.
+      const FLIGHTS_ENABLED = false
+
+      if (!FLIGHTS_ENABLED) {
+        return fail(
+          'Uçuş verisi şu an alınamıyor: ücretsiz ADS-B kaynakları bu sunucudan erişilemiyor.',
+          503,
+          { path: '/api/layers/flights', kind: 'unavailable', available: false },
+        )
+      }
+
+      // bbox: lamin,lomin,lamax,lomax (verilmezse dünya geneli)
+      const raw = url.searchParams.get('bbox')
+      let bbox = WORLD_BBOX
+
+      if (raw) {
+        const parts = raw.split(',').map(Number)
+        if (parts.length === 4 && parts.every(Number.isFinite)) {
+          const [lamin, lomin, lamax, lomax] = parts
+          // Geçersiz kutu -> dünya geneline düş.
+          if (lamax > lamin && lomax > lomin) {
+            bbox = {
+              lamin: clamp(lamin, -90, 90),
+              lomin: clamp(lomin, -180, 180),
+              lamax: clamp(lamax, -90, 90),
+              lomax: clamp(lomax, -180, 180),
+            }
+          }
+        }
+      }
+
+      const limit = clamp(num(url.searchParams.get('limit'), 400), 1, 1200)
+      // bbox'ı ~1 dereceye yuvarla: aynı görünüm için cache paylaşımı.
+      const key = [
+        Math.round(bbox.lamin),
+        Math.round(bbox.lomin),
+        Math.round(bbox.lamax),
+        Math.round(bbox.lomax),
+      ].join(',')
+
+      const result = await withCache(
+        env.CACHE,
+        `flights:${key}:${limit}:v1`,
+        60, // 60 sn — uçuşlar hızlı değişir, OpenSky yavaş
+        () => fetchFlights(bbox, limit),
+        (value) => Array.isArray(value) && value.length > 0,
+        ctx,
+      )
+
+      return ok(result.value, {
+        source: 'adsb.fi',
+        count: Array.isArray(result.value) ? result.value.length : 0,
+        bbox,
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
 ]
 // Faz 3-4 icin planlanan uc noktalar (endpoint) — sozlesme burada gorunur.
-// Not: /api/layers/fires ve /api/layers/weather artik calisiyor, listeden cikarildi.
+// Not: fires, weather, flights artik calisiyor.
 const PLANNED = [
-  '/api/layers/flights',
   '/api/layers/outages',
   '/api/briefing',
   '/api/query',

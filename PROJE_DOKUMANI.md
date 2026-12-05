@@ -242,10 +242,10 @@ Hata yanıtı:
 | `GET /api/orbit/tle` | — | 1 sa | ⚠️ ilk istek 60-70 sn |
 | `GET /api/finance` | — | 15 dk | ✅ çalışıyor |
 | `GET /api/news` | `topic=world\|technology\|science` | 30 dk | ✅ çalışıyor |
-| `GET /api/layers/flights` | — | — | ❌ Faz 3 (501 döner) |
-| `GET /api/layers/fires` | — | — | ❌ Faz 3 |
-| `GET /api/layers/weather` | — | — | ❌ Faz 3 |
-| `GET /api/layers/outages` | — | — | ❌ Faz 3 |
+| `GET /api/layers/fires` | `days=1..365`, `status=open\|all` | 30 dk | ✅ çalışıyor (NASA EONET) |
+| `GET /api/layers/weather` | — | 10 dk | ✅ çalışıyor (Open-Meteo, 22 şehir) |
+| `GET /api/layers/flights` | `bbox`, `limit` | — | ❌ `503` — kaynak erişilemiyor (§11.1) |
+| `GET /api/layers/outages` | — | — | ❌ Faz 3 (501 döner) |
 | `GET /api/briefing` | — | — | ❌ Faz 4 |
 | `POST /api/query` | — | — | ❌ Faz 4 |
 
@@ -414,29 +414,57 @@ Bu bölüm projenin gerçek mühendislik geçmişidir — her biri üretimde gö
 | 1 | **İlk yükleme yavaş** | Cesium 4.7 MB (gzip ~1.4 MB) + 342 statik dosya | Kod bölme yapıldı; daha fazlası için Cesium'u tembel yükleme (Faz 6) |
 | 2 | **Tiangong uydusu yok** | CelesTrak, Cloudflare IP'lerinden 25 sn timeout | Ücretsiz yedek kaynak bulunamadı. Panel yalnızca erişilebilen uyduları listeliyor |
 | 3 | **TLE ilk isteği 60-70 sn** | CelesTrak timeout + yedek zinciri | Sonraki istekler 0.4 sn (cache). İyileştirme: zamanlanmış ön-ısıtma (cron) |
-| 4 | Recharts kurulu ama kullanılmıyor | Gereksiz bağımlılık (~150 KB) | Faz 4'te grafik için kullanılacak ya da kaldırılacak |
-| 5 | `apps/web/README.md` Vite şablonu | Kafa karıştırıcı | Silinecek |
-| 6 | Lisans belirtilmemiş | Belirsizlik | Karar bekliyor (MIT önerilir) |
-| 7 | Headless test ölçümleri yanıltıcı | Ağ yavaşlığı gerçek kullanıcıyı yansıtmıyor | Gerçek tarayıcıda doğrulama tercih ediliyor |
-| 8 | KV ücretsiz planı günde 1.000 yazma | Yoğun trafikte sınır | TTL'ler uzun tutuldu; gerekirse artırılır |
+| 4 | **Uçuş katmanı erişilemiyor** | Ücretsiz ADS-B kaynaklarının tamamı Cloudflare Worker'lardan engelli | Aşağıdaki tabloya bakın. Katman "ERİŞİLEMİYOR" olarak işaretlendi, API açık `503` dönüyor |
+| 5 | Recharts kurulu ama kullanılmıyor | Gereksiz bağımlılık (~150 KB) | Faz 4'te grafik için kullanılacak ya da kaldırılacak |
+| 6 | `apps/web/README.md` Vite şablonu | Kafa karıştırıcı | Silinecek |
+| 7 | Lisans belirtilmemiş | Belirsizlik | Karar bekliyor (MIT önerilir) |
+| 8 | Headless test ölçümleri yanıltıcı | Ağ yavaşlığı gerçek kullanıcıyı yansıtmıyor | Gerçek tarayıcıda doğrulama tercih ediliyor |
+| 9 | KV ücretsiz planı günde 1.000 yazma | Yoğun trafikte sınır | TTL'ler uzun tutuldu; gerekirse artırılır |
+
+### 11.1 Uçuş verisi: kaynak erişim testi (4-5 Ara 2026)
+
+Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test edildi:
+
+| Kaynak | Sonuç | Sebep |
+|---|---|---|
+| OpenSky Network | `ERR` (12 sn timeout) / `522` | Cloudflare edge → origin bağlantısı kurulamıyor |
+| adsb.fi | `403` | Veri merkezi IP engeli (Cloudflare koruması) |
+| airplanes.live | `403` | Aynı sebep |
+| adsb.lol | `429`, `x-ratelimit-remaining: 0` | Paylaşılan Cloudflare IP'leri kotayı tüketmiş |
+| r.jina.ai (proxy) | `429` | Proxy kotası |
+| allorigins / corsproxy | `403` | Proxy engeli |
+| codetabs proxy | `522` | Bağlantı kurulamıyor |
+| adsbdb | `200` | Çalışıyor ama **konum** değil, sadece uçak kaydı veriyor |
+
+**Yerel ağdan (ev IP'si) aynı kaynakların tamamı çalışıyor** — yani veri var, engel altyapı kaynaklı.
+
+**Karar:** Uçuş katmanı `503` + `kind: 'unavailable'` ile dürüstçe kapatıldı; arayüzde "ERİŞİLEMİYOR" etiketi gösteriliyor. Kaynak erişilebilir hale gelirse `workers/api/src/index.ts` içindeki `FLIGHTS_ENABLED = true` yapılması yeterli (sağlayıcı kodu hazır).
+
+**Alternatifler (ileride):**
+- OpenSky ücretsiz hesabı (4.000 kredi/gün) → **işe yaramaz**, çünkü ağ erişimi yok
+- Ücretli ADS-B API (ör. Flightradar24, AviationStack) → ücretsiz değil
+- Ayrı bir sunucu/VPS üzerinden proxy → ücretsiz değil
+- Cloudflare Durable Objects ile cron çekip KV'ye yazma → aynı ağ engeli, işe yaramaz
 
 ---
 
 ## 12. Kalan İşler (Yol Haritası)
 
-### Faz 3 — Ek Veri Katmanları ⏳ *(sıradaki)*
-**Tahmini: 2-3 saat**
+### Faz 3 — Ek Veri Katmanları ✅ (kısmi tamam)
+**Harcanan: ~3 saat**
 
-| Katman | Kaynak | Anahtar | Zorluk |
+| Katman | Kaynak | Anahtar | Durum |
 |---|---|---|---|
-| ✈️ Uçuşlar | OpenSky Network | ❌ (opsiyonel hesap) | Orta — bbox sorgusu, 10 sn cache |
-| 🔥 Yangınlar | NASA FIRMS | ✅ ücretsiz | Kolay — hotspot CSV |
-| 🌦️ Hava durumu | Open-Meteo | ❌ | Kolay — lat/lon sorgusu |
-| 📡 İnternet kesintileri | Cloudflare Radar | ✅ ücretsiz | Orta |
+| 🔥 Yangınlar | NASA EONET | ❌ | ✅ Çalışıyor (+ detay kartı) |
+| 🌦️ Hava durumu | Open-Meteo | ❌ | ✅ Çalışıyor (22 şehir) |
+| ✈️ Uçuşlar | adsb.fi / OpenSky / adsb.lol | ❌ | ❌ Kaynak erişilemiyor (bkz. §11.1) |
+| 📡 İnternet kesintileri | Cloudflare Radar | ✅ ücretsiz | ⏳ Sırada |
 
-**Kabul kriteri:** 4 katman bağımsız açılıp kapanıyor, her biri kendi TTL'iyle cache'leniyor, 4 katman açıkken FPS ≥ 30.
-
-> **Öneri:** Önce 2 tanesiyle başla (yangın + hava, ikisi de kolay). Çalıştığını görünce diğer ikisini ekle. "Yarım kalmış 4 özellik" yerine "çalışan 2 özellik".
+**Gerçekleşen:**
+- Yangın katmanı: turuncu (gerçek yangın) / gri (kontrollü yakma), büyüklüğe göre log ölçekli boyut, tıklanınca detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki)
+- Hava katmanı: sıcaklığa göre renk skalası, WMO simgeleri, yakınlaşınca etiket, tıklayınca kamera yaklaşır
+- Sol panelde katman durumları: hazır / planlandı / **erişilemiyor**
+- API sürümü 0.4.0
 
 ### Faz 4 — AI Brifing + Doğal Dil Sorgu
 **Tahmini: 2 saat**
@@ -625,6 +653,9 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 3 Ara 2026 | Canlıda harita düzeltmeleri (CARTO, aydınlatma, renderError) |
 | 4 Ara 2026 | Kod bölme + OSM varsayılan + yükleme göstergesi |
 | 4 Ara 2026 | Cross-request promise hatası düzeltildi, bu doküman yazıldı |
+| 4-5 Ara 2026 | **Faz 3 başladı:** yangın (NASA EONET) + hava durumu (Open-Meteo) katmanları canlıda |
+| 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
+| 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 
 ---
 

@@ -163,3 +163,35 @@ export type WeatherPoint = {
 export function getWeather() {
   return request<WeatherPoint[]>('/api/layers/weather')
 }
+
+/* ---------- Uçuşlar (flights) ---------- */
+
+export type Flight = {
+  icao24: string
+  callsign: string | null
+  country: string | null
+  lon: number
+  lat: number
+  altitude: number | null
+  velocity: number | null
+  heading: number | null
+  onGround: boolean
+}
+
+export type BoundingBox = {
+  lamin: number
+  lomin: number
+  lamax: number
+  lomax: number
+}
+
+export function getFlights(bbox?: BoundingBox, limit = 400) {
+  const query = new URLSearchParams({ limit: String(limit) })
+  if (bbox) {
+    query.set(
+      'bbox',
+      [bbox.lamin, bbox.lomin, bbox.lamax, bbox.lomax].map((v) => v.toFixed(2)).join(','),
+    )
+  }
+  return request<Flight[]>(`/api/layers/flights?${query.toString()}`)
+}

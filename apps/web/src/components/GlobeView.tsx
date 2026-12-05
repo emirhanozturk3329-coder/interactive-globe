@@ -6,14 +6,16 @@ import { useTranslation } from 'react-i18next'
 
 import { useEarthquakes } from '../hooks/useEarthquakes'
 import { useFires } from '../hooks/useFires'
+import { useFlights } from '../hooks/useFlights'
 import { useTle } from '../hooks/useTle'
 import { useWeather } from '../hooks/useWeather'
 import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
 import { createFireLayer, FIRE_ID_PREFIX, type FireLayer } from '../layers/fires'
+import { createFlightLayer, FLIGHT_ID_PREFIX, type FlightLayer } from '../layers/flights'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { createWeatherLayer, WEATHER_ID_PREFIX, type WeatherLayer } from '../layers/weather'
 import { flyToPoint, registerCamera } from '../lib/camera'
-import type { Earthquake, FireEvent, WeatherPoint } from '../services/api'
+import type { Earthquake, FireEvent, Flight, WeatherPoint } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 import { FireDetailCard } from './FireDetailCard'
 import { QuakeDetailCard } from './QuakeDetailCard'
@@ -63,10 +65,12 @@ export function GlobeView() {
   const satLayerRef = useRef<SatelliteLayer | null>(null)
   const fireLayerRef = useRef<FireLayer | null>(null)
   const weatherLayerRef = useRef<WeatherLayer | null>(null)
+  const flightLayerRef = useRef<FlightLayer | null>(null)
   // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
   const quakesRef = useRef<Earthquake[]>([])
   const firesRef = useRef<FireEvent[]>([])
   const weatherRef = useRef<WeatherPoint[]>([])
+  const flightsRef = useRef<Flight[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
   /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
   const [tilesLoading, setTilesLoading] = useState(true)
@@ -76,6 +80,7 @@ export function GlobeView() {
   const satLayerOn = useAppStore((s) => s.layers.satellites)
   const fireVisible = useAppStore((s) => s.layers.fires)
   const weatherVisible = useAppStore((s) => s.layers.weather)
+  const flightVisible = useAppStore((s) => s.layers.flights)
   const isLive = useAppStore((s) => s.timeWindow.live)
 
   // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
@@ -86,6 +91,7 @@ export function GlobeView() {
   const tle = useTle()
   const fires = useFires()
   const weather = useWeather()
+  const flights = useFlights()
 
   // Viewer ve katmanlar yalnızca bir kez oluşturulur.
   useEffect(() => {
@@ -144,6 +150,7 @@ export function GlobeView() {
     satLayerRef.current = createSatelliteLayer(viewer)
     fireLayerRef.current = createFireLayer(viewer)
     weatherLayerRef.current = createWeatherLayer(viewer)
+    flightLayerRef.current = createFlightLayer(viewer)
     registerCamera(viewer)
 
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
@@ -170,7 +177,8 @@ export function GlobeView() {
         typeof pickedId === 'string' &&
         (pickedId.startsWith(QUAKE_ID_PREFIX) ||
           pickedId.startsWith(FIRE_ID_PREFIX) ||
-          pickedId.startsWith(WEATHER_ID_PREFIX))
+          pickedId.startsWith(WEATHER_ID_PREFIX) ||
+          pickedId.startsWith(FLIGHT_ID_PREFIX))
       viewer.scene.canvas.style.cursor = clickable ? 'pointer' : ''
     }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
@@ -220,6 +228,16 @@ export function GlobeView() {
         flyToPoint(point.lon, point.lat, 400_000, 1.2)
         return
       }
+
+      // --- Uçuş ---
+      if (id.startsWith(FLIGHT_ID_PREFIX)) {
+        const icao = id.slice(FLIGHT_ID_PREFIX.length)
+        const flight = flightsRef.current.find((f) => f.icao24 === icao)
+        if (!flight) return
+
+        flyToPoint(flight.lon, flight.lat, 300_000, 1.2)
+        return
+      }
     }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
 
     viewerRef.current = viewer
@@ -236,10 +254,12 @@ export function GlobeView() {
       satLayerRef.current?.destroy()
       fireLayerRef.current?.destroy()
       weatherLayerRef.current?.destroy()
+      flightLayerRef.current?.destroy()
       quakeLayerRef.current = null
       satLayerRef.current = null
       fireLayerRef.current = null
       weatherLayerRef.current = null
+      flightLayerRef.current = null
       if (!viewer.isDestroyed()) viewer.destroy()
       viewerRef.current = null
     }
@@ -363,6 +383,14 @@ export function GlobeView() {
     viewerRef.current?.scene.requestRender()
   }, [weather.data])
 
+  // Uçuş verisi değişince entity'leri güncelle.
+  useEffect(() => {
+    if (!flightLayerRef.current || !flights.data) return
+    flightsRef.current = flights.data.data
+    flightLayerRef.current.update(flights.data.data)
+    viewerRef.current?.scene.requestRender()
+  }, [flights.data])
+
   // Katman anahtarları.
   useEffect(() => {
     quakeLayerRef.current?.setVisible(quakeVisible)
@@ -383,6 +411,11 @@ export function GlobeView() {
     weatherLayerRef.current?.setVisible(weatherVisible)
     viewerRef.current?.scene.requestRender()
   }, [weatherVisible])
+
+  useEffect(() => {
+    flightLayerRef.current?.setVisible(flightVisible)
+    viewerRef.current?.scene.requestRender()
+  }, [flightVisible])
 
   // Uydular sürekli hareket eder. requestRenderMode her kareyi çizmediği için,
   // yalnızca uydu katmanı açıkken 5 FPS'lik bir yenileme döngüsü çalıştırılır.

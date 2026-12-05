@@ -14,7 +14,9 @@
     "flights": "Uçuşlar",
     "fires": "Yangınlar",
     "weather": "Hava Durumu",
-    "outages": "İnternet Kesintileri"
+    "outages": "İnternet Kesintileri",
+    "unavailable": "erişilemiyor",
+    "unavailableHint": "Veri kaynağı bu altyapıdan erişilemiyor (ücretsiz ADS-B servisleri veri merkezi IP'lerini engelliyor)."
   },
   "basemap": {
     "label": "Harita Altlığı",
