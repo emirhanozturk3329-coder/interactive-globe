@@ -73,8 +73,9 @@
     "magnitude": "Magnitude"
   },
   "globe": {
-    "loadingTiles": "Loading map…",
-    "loadingMap": "Preparing map…"
+    "loadingTiles": "Loading map",
+    "loadingMap": "Preparing map…",
+    "loadingHint": "The 3D engine downloads on first visit; later visits are fast."
   },
   "summary": {
     "title": "Earthquake Summary",

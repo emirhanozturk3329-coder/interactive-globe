@@ -73,8 +73,9 @@
     "magnitude": "Magnitude"
   },
   "globe": {
-    "loadingTiles": "Harita yükleniyor…",
-    "loadingMap": "Harita hazırlanıyor…"
+    "loadingTiles": "Harita yükleniyor",
+    "loadingMap": "Harita hazırlanıyor…",
+    "loadingHint": "İlk açılışta 3D motor indirilir; sonraki açılışlar hızlıdır."
   },
   "summary": {
     "title": "Deprem Özeti",

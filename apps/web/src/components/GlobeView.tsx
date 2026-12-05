@@ -91,6 +91,13 @@ export function GlobeView() {
   const [cursor, setCursor] = useState<Cursor>(null)
   /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
   const [tilesLoading, setTilesLoading] = useState(true)
+  /**
+   * Yukleme ilerlemesi (0-100). Kuyruktaki karo sayisinin gorulen en yuksek degere
+   * oranindan hesaplanir; tam biter bilinmedigi icin %95'te durur, `tilesLoading`
+   * false olunca %100'e cikar.
+   */
+  const [progress, setProgress] = useState(0)
+  const peakQueueRef = useRef(1)
 
   const basemap = useAppStore((s) => s.basemap)
   const quakeVisible = useAppStore((s) => s.layers.earthquakes)
@@ -353,9 +360,44 @@ export function GlobeView() {
     const viewer = viewerRef.current
     if (!viewer) return
 
+    // Başlangıç anı: ilerleme hem geçen süreye hem kuyruk durumuna göre hesaplanır.
+    const startedAt = Date.now()
+    // Tipik bir ilk yükleme ~25-35 sn. Süre tabanlı tahmin bu aralığı kapsar,
+    // gerçek bitiş (queued === 0) her zaman %100 yapar.
+    const EXPECTED_MS = 30_000
+    // Karo kuyruğu bu süreden sonra boşalırsa harita yüklendi sayılır.
+    let done = false
+
+    const tick = setInterval(() => {
+      if (done) return
+      const elapsed = Date.now() - startedAt
+      // %2 ile %95 arasında yavaşça ilerleyen bir tahmin (hiç donuk görünmesin).
+      const byTime = Math.min(95, 2 + Math.round((elapsed / EXPECTED_MS) * 90))
+      setProgress((prev) => (prev > byTime ? prev : byTime))
+    }, 500)
+
     const remove = viewer.scene.globe.tileLoadProgressEvent.addEventListener((queued) => {
-      // Kuyrukta karo varsa harita hala yukleniyor demektir.
-      setTilesLoading(queued > 0)
+      // ÖNEMLİ: `queued === 0` tek başına "bitti" demek DEĞİL. Cesium ilk kareyi
+      // çizmeden önce de kuyruk 0 olabilir. En az bir karo çizilmiş olmalı.
+      // (`_surface` Cesium iç API'si; tip tanımında yok ama runtime'da var.)
+      const surface = (viewer.scene.globe as unknown as {
+        _surface?: { _tilesToRender?: unknown[] }
+      })._surface
+      const tilesRendered = surface?._tilesToRender?.length ?? 0
+      const finished = queued === 0 && tilesRendered > 0
+
+      if (finished) {
+        done = true
+        setProgress(100)
+        // %100'ü kısa süre gösterip kapat (ani kaybolmasın).
+        window.setTimeout(() => setTilesLoading(false), 400)
+      } else if (queued > 0) {
+        setTilesLoading(true)
+        if (queued > peakQueueRef.current) peakQueueRef.current = queued
+        const byQueue = Math.round((1 - queued / peakQueueRef.current) * 90)
+        setProgress((prev) => Math.max(prev, Math.min(95, byQueue)))
+      }
+
       if (document.hidden) return
       // Kuyruk azalırken de çiz: ilerlemeyi kullanıcı görsün.
       viewer.scene.requestRender()
@@ -368,6 +410,8 @@ export function GlobeView() {
     })
 
     return () => {
+      done = true
+      clearInterval(tick)
       remove()
     }
   }, [])
@@ -500,11 +544,22 @@ export function GlobeView() {
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Harita karolari yuklenirken kucuk gosterge (ilk acilis yavas olabiliyor) */}
+      {/* Harita yukleme ilerlemesi — kullanici ne kadar bekleyecegini bilsin */}
       {tilesLoading && (
-        <div className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 rounded border border-border bg-surface/90 px-2.5 py-1 text-[11px] text-text-dim shadow backdrop-blur">
-          <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-accent" />
-          {t('globe.loadingTiles')}
+        <div className="pointer-events-none absolute left-1/2 top-3 z-10 w-56 -translate-x-1/2 rounded border border-border bg-surface/95 px-3 py-2 shadow-lg backdrop-blur">
+          <div className="mb-1.5 flex items-baseline justify-between text-[10px]">
+            <span className="text-text-dim">{t('globe.loadingTiles')}</span>
+            <span className="font-mono text-accent">{progress}%</span>
+          </div>
+          <div className="h-1 overflow-hidden rounded-full bg-surface-2">
+            <div
+              className="h-full rounded-full bg-accent transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <div className="mt-1.5 text-[9px] leading-snug text-text-dim">
+            {t('globe.loadingHint')}
+          </div>
         </div>
       )}
 
