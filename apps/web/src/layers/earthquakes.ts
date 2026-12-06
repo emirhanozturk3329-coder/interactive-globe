@@ -1,26 +1,28 @@
 import {
   Cartesian3,
-  Color,
   ConstantProperty,
   CustomDataSource,
   HeightReference,
-  JulianDate,
   PropertyBag,
   Viewer,
 } from 'cesium'
 
+import { circleMarker, markerSize } from '../lib/markers'
 import type { Earthquake } from '../services/api'
 
 /**
  * Deprem katmanı: Cesium CustomDataSource içinde nokta entity'leri.
  * Veri değiştiğinde entity'ler yeniden kurulur (300-800 nokta için yeterince hızlı).
+ *
+ * İşaretçiler `billboard` + canvas sprite kullanır: Cesium'un `point` grafiği
+ * kare çizdiği için daireler pürüzlü görünüyordu (bkz. lib/markers.ts).
  */
 
-const PALETTE: { min: number; color: Color; size: number }[] = [
-  { min: 6.0, color: Color.fromCssColorString('#ef5f6b'), size: 18 },
-  { min: 5.0, color: Color.fromCssColorString('#f5754a'), size: 14 },
-  { min: 4.0, color: Color.fromCssColorString('#f5b44a'), size: 11 },
-  { min: 0.0, color: Color.fromCssColorString('#2fd4c4'), size: 8 },
+const PALETTE: { min: number; color: string; size: number }[] = [
+  { min: 6.0, color: '#ef5f6b', size: 20 },
+  { min: 5.0, color: '#f5754a', size: 16 },
+  { min: 4.0, color: '#f5b44a', size: 13 },
+  { min: 0.0, color: '#2fd4c4', size: 10 },
 ]
 
 export function magnitudeStyle(mag: number) {
@@ -33,7 +35,7 @@ export const QUAKE_ID_PREFIX = 'eq-'
 export type EarthquakeLayer = {
   update: (items: Earthquake[]) => void
   setVisible: (visible: boolean) => void
-  /** Seçili depremi görsel olarak öne çıkarır (büyütür + halka). */
+  /** Seçili depremi görsel olarak öne çıkarır (büyütür). */
   setSelected: (entityId: string | null) => void
   destroy: () => void
 }
@@ -48,17 +50,17 @@ export function createEarthquakeLayer(viewer: Viewer): EarthquakeLayer {
 
       for (const quake of items) {
         const style = magnitudeStyle(quake.mag)
+        const size = markerSize(style.size)
 
         dataSource.entities.add({
           id: `${QUAKE_ID_PREFIX}${quake.id}`,
           name: quake.place,
           // Yüzeye sabitle: küre yüzeyindeki nokta yakınlaşınca kaymaz.
           position: Cartesian3.fromDegrees(quake.lon, quake.lat, 0),
-          point: {
-            pixelSize: style.size,
-            color: style.color.withAlpha(0.85),
-            outlineColor: style.color.withAlpha(0.35),
-            outlineWidth: 1.5,
+          billboard: {
+            image: circleMarker(style.color),
+            width: size,
+            height: size,
             // depthTestAgainstTerrain açıkken derinlik testi noktayı doğru yere kilitler.
             // (Önceden POSITIVE_INFINITY idi: kürenin arkasındaki noktalar önden görünüp
             //  yakınlaşınca ufukta kayıyordu.)
@@ -90,18 +92,10 @@ export function createEarthquakeLayer(viewer: Viewer): EarthquakeLayer {
 
     setSelected(entityId) {
       for (const entity of dataSource.entities.values) {
-        const mag = entity.properties?.mag?.getValue(JulianDate.now())
-        const base = magnitudeStyle(typeof mag === 'number' ? mag : 0)
-        const isSelected = entityId !== null && entity.id === entityId
-
-        // Cesium tip tanımı bu alanlarda Property ister; ham değerler ConstantProperty ile sarılır.
-        if (entity.point) {
-          entity.point.pixelSize = new ConstantProperty(
-            isSelected ? base.size * 1.9 : base.size,
-          )
-          entity.point.outlineWidth = new ConstantProperty(isSelected ? 3 : 1.5)
-          entity.point.outlineColor = new ConstantProperty(
-            isSelected ? Color.WHITE.withAlpha(0.9) : base.color.withAlpha(0.35),
+        // Cesium tip tanımı bu alanda Property ister; ham değer ConstantProperty ile sarılır.
+        if (entity.billboard) {
+          entity.billboard.scale = new ConstantProperty(
+            entityId !== null && entity.id === entityId ? 1.9 : 1,
           )
         }
       }

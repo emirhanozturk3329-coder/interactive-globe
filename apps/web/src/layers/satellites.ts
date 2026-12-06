@@ -10,6 +10,7 @@ import {
 } from 'cesium'
 import * as satellite from 'satellite.js'
 
+import { circleMarker, markerSize } from '../lib/markers'
 import type { TleBlock, TleResponse } from '../services/api'
 
 /**
@@ -49,13 +50,16 @@ export function createSatelliteLayer(viewer: Viewer): SatelliteLayer {
   // Konum hesabında kullanılacak an. Canlı modda her karede "şimdi"ye çekilir.
   let referenceMs: number | null = null
 
-  function addSat(block: TleBlock, key: string, label: string, color: Color) {
+  function addSat(block: TleBlock, key: string, label: string, css: string) {
     let satrec: satellite.SatRec
     try {
       satrec = satellite.twoline2satrec(block.line1, block.line2)
     } catch {
       return
     }
+
+    const color = Color.fromCssColorString(css)
+    const size = markerSize(13)
 
     const position = new CallbackPositionProperty(() => {
       const at = referenceMs ?? Date.now()
@@ -68,11 +72,10 @@ export function createSatelliteLayer(viewer: Viewer): SatelliteLayer {
       id: `sat-${key}`,
       name: label,
       position,
-      point: {
-        pixelSize: 7,
-        color,
-        outlineColor: color.withAlpha(0.3),
-        outlineWidth: 2,
+      billboard: {
+        image: circleMarker(css),
+        width: size,
+        height: size,
         // Derinlik testi açık: Dünya'nın arkasındaki uydu önden görünmesin.
         disableDepthTestDistance: 0,
       },
@@ -103,9 +106,9 @@ export function createSatelliteLayer(viewer: Viewer): SatelliteLayer {
   return {
     update(tle) {
       dataSource.entities.removeAll()
-      if (tle.iss) addSat(tle.iss, 'iss', 'ISS', Color.fromCssColorString('#7ee3ff'))
+      if (tle.iss) addSat(tle.iss, 'iss', 'ISS', '#7ee3ff')
       if (tle.tiangong) {
-        addSat(tle.tiangong, 'tiangong', 'TIANGONG', Color.fromCssColorString('#f5b44a'))
+        addSat(tle.tiangong, 'tiangong', 'TIANGONG', '#f5b44a')
       }
     },
 
