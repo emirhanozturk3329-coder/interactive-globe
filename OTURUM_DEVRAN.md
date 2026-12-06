@@ -26,6 +26,9 @@
 **Hesaplar:** GitHub `emirhanozturk3329-coder` · Cloudflare `emirhanozturk3329@gmail.com`
 **KV namespace id:** `1aac1d70d4b043fea695d1005d3d316e`
 
+> **KULLANICI TERCİHİ:** Her işlemden sonra site linki verilir →
+> https://emirhanozturk3329-coder.github.io/interactive-globe/
+
 ---
 
 ## ✅ Çalışan Özellikler (hepsi canlıda doğrulandı)
