@@ -1,0 +1,32 @@
+{
+  "name": "Interactive Globe — Live Earth Data",
+  "short_name": "Interactive Globe",
+  "description": "3D dünya üzerinde deprem, yangın, hava ve internet kesintisi katmanları; AI brifing.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070d17",
+  "theme_color": "#070d17",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

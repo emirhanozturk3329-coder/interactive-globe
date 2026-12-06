@@ -25,6 +25,9 @@
     "street": "Street"
   },
   "panels": {
+    "watchlist": {
+      "title": "Watchlist"
+    },
     "finance": {
       "title": "Markets",
       "currencies": "Currencies",
@@ -120,6 +123,33 @@
     "size": "Size",
     "source": "Source",
     "sourceLink": "Event record"
+  },
+  "watch": {
+    "region": "Region",
+    "minMag": "Minimum magnitude",
+    "add": "Add",
+    "empty": "No rules yet. Pick a region and threshold, then press Add — you'll be notified when a new quake matches.",
+    "enable": "Enable rule",
+    "disable": "Disable rule",
+    "remove": "Delete rule",
+    "enableNotifications": "Enable desktop notifications",
+    "notificationsOn": "Desktop notifications are on",
+    "notificationsBlocked": "Notification permission is blocked. Allow it in browser settings.",
+    "onlyWhileOpen": "Alerts are checked only while the app is open; there is no background push.",
+    "bboxNote": "Approximate box:",
+    "toastTitleOne": "{{region}} · M{{mag}} earthquake",
+    "toastTitleMany": "{{region}} · {{count}} new earthquakes (largest M{{mag}})",
+    "showOnMap": "Show on map",
+    "notifyTitle": "Watchlist alert",
+    "events": "events — {{region}}",
+    "regions": {
+      "world": "World",
+      "turkey": "Türkiye",
+      "europe": "Europe",
+      "middleEast": "Middle East",
+      "americas": "Americas",
+      "asiaPacific": "Asia-Pacific"
+    }
   },
   "outage": {
     "statusActive": "Ongoing",

@@ -25,6 +25,9 @@
     "street": "Sokak"
   },
   "panels": {
+    "watchlist": {
+      "title": "İzleme Listesi"
+    },
     "finance": {
       "title": "Piyasalar",
       "currencies": "Dövizler",
@@ -120,6 +123,33 @@
     "size": "Büyüklük",
     "source": "Kaynak",
     "sourceLink": "Olay kaydı"
+  },
+  "watch": {
+    "region": "Bölge",
+    "minMag": "Minimum magnitüd",
+    "add": "Ekle",
+    "empty": "Henüz kural yok. Bölge ve eşik seçip Ekle'ye bas — yeni bir deprem eşleşince haber verilir.",
+    "enable": "Kuralı aç",
+    "disable": "Kuralı kapat",
+    "remove": "Kuralı sil",
+    "enableNotifications": "Masaüstü bildirimlerini aç",
+    "notificationsOn": "Masaüstü bildirimleri açık",
+    "notificationsBlocked": "Bildirim izni engellenmiş. Tarayıcı ayarlarından izin ver.",
+    "onlyWhileOpen": "Uyarılar yalnızca uygulama açıkken kontrol edilir; arka plan bildirimi yoktur.",
+    "bboxNote": "Yaklaşık kutu:",
+    "toastTitleOne": "{{region}} · M{{mag}} deprem",
+    "toastTitleMany": "{{region}} · {{count}} yeni deprem (en büyük M{{mag}})",
+    "showOnMap": "Haritada göster",
+    "notifyTitle": "İzleme listesi uyarısı",
+    "events": "olay — {{region}}",
+    "regions": {
+      "world": "Dünya",
+      "turkey": "Türkiye",
+      "europe": "Avrupa",
+      "middleEast": "Orta Doğu",
+      "americas": "Amerika",
+      "asiaPacific": "Asya-Pasifik"
+    }
   },
   "outage": {
     "statusActive": "Devam ediyor",

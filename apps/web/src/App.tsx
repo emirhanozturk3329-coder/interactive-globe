@@ -5,6 +5,7 @@ import { LeftPanel } from './components/panels/LeftPanel'
 import { RightPanel } from './components/panels/RightPanel'
 import { TimelineBar } from './components/TimelineBar'
 import { TopBar } from './components/TopBar'
+import { WatchlistAlerts } from './components/WatchlistAlerts'
 
 /**
  * GlobeView TEMBEL yuklenir (lazy).
@@ -41,6 +42,8 @@ export default function App() {
           <Suspense fallback={<MapPlaceholder />}>
             <GlobeView />
           </Suspense>
+          {/* İzleme listesi uyarıları — haritanın üstünde, harita alanına bağlı */}
+          <WatchlistAlerts />
         </div>
         <RightPanel />
       </main>

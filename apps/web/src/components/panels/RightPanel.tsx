@@ -6,6 +6,7 @@ import { useAppStore } from '../../stores/appStore'
 import { BriefingPanel } from './BriefingPanel'
 import { FinancePanel } from './FinancePanel'
 import { NewsPanel } from './NewsPanel'
+import { WatchlistPanel } from './WatchlistPanel'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -113,6 +114,10 @@ export function RightPanel() {
       <div className="scroll-thin flex-1 overflow-y-auto">
         <Section title={t('panels.briefing.title')}>
           <BriefingPanel />
+        </Section>
+
+        <Section title={t('panels.watchlist.title')}>
+          <WatchlistPanel />
         </Section>
 
         <Section title={t('panels.finance.title')}>
