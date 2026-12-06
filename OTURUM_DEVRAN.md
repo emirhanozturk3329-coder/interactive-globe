@@ -44,6 +44,8 @@
 | **Hava durumu** | ✅ | Open-Meteo, 22 şehir, sıcaklığa göre renk |
 | **İnternet kesintileri** | ✅ | Cloudflare Radar, son 30 gün, kırmızı/gri, **detay kartı var** |
 | **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
+| **İzleme listesi** | ✅ | Bölge + eşik kuralı, toast + masaüstü bildirimi, 15 birim testi |
+| **PWA** | ✅ | Kurulabilir (manifest + SW + ikonlar), /api önbelleklenmez |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -168,23 +170,77 @@ ayrı ele alınsın.
 
 ---
 
-## 🎯 SIRADAKİ İŞ: Faz 5 — Watchlist + PWA bildirimi
+## ✅ TAMAMLANDI: Faz 5 — Watchlist + PWA kurulabilirlik
 
-### Anahtar gerekmez
+**6 Ara 2026 — canlıda doğrulandı.**
+
+Yazılan dosyalar:
 ```
-apps/web/src/stores/watchlistStore.ts   → yeni (localStorage)
-apps/web/src/components/WatchlistPanel.tsx → yeni
-public/manifest.webmanifest             → yeni
-public/sw.js                            → yeni (basit service worker)
+apps/web/src/lib/watchlist.ts                    → yeni (SAF mantık, birim testli)
+apps/web/src/stores/watchlistStore.ts            → yeni (zustand persist)
+apps/web/src/components/panels/WatchlistPanel.tsx → yeni
+apps/web/src/components/WatchlistAlerts.tsx      → yeni (toast + masaüstü bildirimi)
+apps/web/src/lib/pwa.ts                          → yeni (SW kaydı, yalnız production)
+apps/web/public/manifest.webmanifest             → yeni
+apps/web/public/sw.js                            → yeni
+apps/web/public/icon-192.png / icon-512.png      → yeni (favicon'dan üretildi)
+apps/web/tests/watchlist.test.mjs                → yeni (15 test)
 ```
 
-### Fikir
-- Kullanıcı ülke/şehir/bölge işaretler ("Türkiye'de M5+ olursa haber ver")
-- Uygulama açıkken kontrol eder; bildirim izni varsa masaüstü bildirimi
-- Tam arka plan push için Cloudflare Cron + Web Push gerekir (daha büyük iş)
+### Watchlist davranışı
 
-### Alternatif
-- Faz 6: Lighthouse, erişilebilirlik, README temizliği, `apps/web/README.md` silme
+- Kullanıcı **bölge + minimum magnitüd** seçer ("Türkiye · M4+")
+- Deprem verisi her yenilendiğinde kurallar değerlendirilir
+- **İlk gözlem taban çizgisi kurar, uyarı ÜRETMEZ** — sayfa ilk açıldığında
+  geçmişteki tüm olaylar için bildirim yağmaz (bu, testle sabitlendi)
+- Aynı olay bir daha uyarı vermez (`seen` listesi, kural başına 300 kimlik)
+- Toast + (izin varsa) masaüstü bildirimi + "Haritada göster"
+
+**Bilinen sınır (arayüzde de yazıyor):** kontrol yalnızca uygulama açıkken
+çalışır. Arka plan push yok — bunun için Cloudflare Cron + Web Push + VAPID
+gerekir (Faz 5b).
+
+**Bölge kutuları yaklaşıktır.** Türkiye kutusu (35.5–42.5N, 25.5–45E) Avrupa
+kutusunun içinde kaldığı için bir Türkiye depremi iki kurala da takılabilir.
+Arayüz tek toast gösterdiği için kullanıcı bunu hissetmez; testte belgelendi.
+
+### PWA
+
+- `display: standalone`, alt yol uyumlu (`start_url: "./"`, relative ikonlar)
+- Service worker **/api'yi asla önbelleklemez** (veri taze kalmalı)
+- Yalnızca hash'li `/assets/` ve `/cesiumStatic/` önbelleklenir
+- Dev'de SW kaydedilmez (HMR/önbellek çakışması)
+
+### Doğrulama (ölçüldü)
+
+- **15/15 birim testi** (`cd apps/web; npm test`) — taban çizgisi, tekrar
+  engelleme, çoklu olay toplama, devre dışı kural, seen sınırı, bbox geçerliliği
+- Panel ekran görüntüsü: 3 kural, devre dışı olan üstü çizili, kutu notu doğru
+- **Toast ekran görüntüsü:** `Dünya · 48 yeni deprem (en büyük M5.6)` +
+  `D'Entrecasteaux Islands region` + "Haritada göster"
+- Canlıda: manifest/sw/ikonlar HTTP 200, doğru MIME tipleri, TR karakterler sağlam
+
+> Test sırasında toast'un 15 sn'lik otomatik kapanması headless Chrome'un
+> *virtual time*'ı ile anında doluyordu; doğrulamak için süre geçici olarak
+> uzatıldı, **sonra 15.000'e geri alındı**.
+
+---
+
+## 🎯 SIRADAKİ İŞ: Faz 6 — Cila
+
+### Kapsam (anahtar gerekmez)
+| # | İş | Not |
+|---|---|---|
+| 1 | `actions/checkout@v4` → v5, `setup-node@v4` → v5, `upload-pages-artifact`, `deploy-pages` | GitHub Node 20 uyarısı veriyor, ileride kırılır |
+| 2 | `apps/web/README.md` sil (hâlâ Vite şablonu) | |
+| 3 | Lisans ekle (MIT önerilir) | |
+| 4 | Lighthouse turu: erişilebilirlik, kontrast, başlık hiyerarşisi | |
+| 5 | `manifest`'e `mobile-web-app-capable` (deprecated uyarısı) | |
+| 6 | Recharts kurulu ama kullanılmıyor (~150 KB) — kaldır ya da kullan | |
+
+### Faz 5b (opsiyonel, büyük)
+Gerçek arka plan bildirimi: Cloudflare Cron + Web Push + VAPID + KV'de abonelik.
+KV ücretsiz planı günde 1.000 yazma — abonelik yazmaları dikkatli tasarlanmalı.
 
 ---
 
@@ -219,6 +275,13 @@ npm run dev
 > **Yerel API için `.dev.vars` gerekir** (`workers/api/.dev.vars`, gitignore'da).
 > İçinde `CLOUDFLARE_RADAR_TOKEN=...` olmalı; yoksa kesinti katmanı 503 döner,
 > diğer katmanlar çalışmaya devam eder.
+> AI brifingi anahtar istemez — `wrangler.toml`'daki `[ai]` binding yeterli.
+
+**Test:**
+```powershell
+cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
+npm test        # watchlist birim testleri (15 test, node --test)
+```
 
 **Build (yerel test için):**
 ```powershell
@@ -241,9 +304,10 @@ npm run build
 |---|---|---|---|
 | ~~1~~ | ~~İnternet kesintileri (Cloudflare Radar)~~ | ~~1 saat~~ | ✅ **bitti** |
 | ~~1~~ | ~~Faz 4a: AI brifing (Workers AI)~~ | ~~1 saat~~ | ✅ **bitti** |
-| **1** | Faz 5: Watchlist + PWA bildirimi | 1 saat | ❌ |
-| **2** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (kota/halüsinasyon riski) |
-| **3** | Faz 6 cila: Lighthouse, erişilebilirlik, README temizliği | 1-2 saat | ❌ |
+| ~~1~~ | ~~Faz 5: Watchlist + PWA~~ | ~~1,5 saat~~ | ✅ **bitti** |
+| **1** | Faz 6 cila: action sürümleri, Lighthouse, erişilebilirlik, README | 1-2 saat | ❌ |
+| **2** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | ❌ (KV kotası) |
+| **3** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (halüsinasyon riski) |
 | **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
 
 ---
