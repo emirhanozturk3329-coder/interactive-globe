@@ -15,6 +15,9 @@ apps/web/public/cesiumStatic/
 
 # Cloudflare / Wrangler yerel durumu
 .wrangler/
+# Wrangler yerel sırları (token'lar) — asla commit edilmez
+.dev.vars
+.dev.vars.*
 
 # Editör
 .vscode/

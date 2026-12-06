@@ -1,7 +1,7 @@
 ﻿import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import type { Earthquake, FireEvent } from '../services/api'
+import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
 
 export type BasemapId = 'street' | 'satellite' | 'dark'
 
@@ -64,6 +64,7 @@ export type AppState = {
   ui: { leftPanel: boolean; rightPanel: boolean }
   selectedQuake: SelectedQuake
   selectedFire: FireEvent | null
+  selectedOutage: OutageEvent | null
 
   setBasemap: (basemap: BasemapId) => void
   toggleLayer: (layer: LayerId) => void
@@ -77,6 +78,7 @@ export type AppState = {
   togglePanel: (panel: 'leftPanel' | 'rightPanel') => void
   setSelectedQuake: (quake: SelectedQuake) => void
   setSelectedFire: (fire: FireEvent | null) => void
+  setSelectedOutage: (outage: OutageEvent | null) => void
 }
 
 export const useAppStore = create<AppState>()(
@@ -96,6 +98,7 @@ export const useAppStore = create<AppState>()(
       ui: { leftPanel: true, rightPanel: true },
       selectedQuake: null,
       selectedFire: null,
+      selectedOutage: null,
 
       setBasemap: (basemap) => set({ basemap }),
       toggleLayer: (layer) =>
@@ -120,11 +123,13 @@ export const useAppStore = create<AppState>()(
       togglePanel: (panel) =>
         set((state) => ({ ui: { ...state.ui, [panel]: !state.ui[panel] } })),
 
+      // Detay kartlarından yalnızca biri aynı anda açık olsun.
       setSelectedQuake: (quake) =>
-        // İki detay kartı aynı anda açılmasın.
-        set({ selectedQuake: quake, selectedFire: null }),
+        set({ selectedQuake: quake, selectedFire: null, selectedOutage: null }),
       setSelectedFire: (fire) =>
-        set({ selectedFire: fire, selectedQuake: null }),
+        set({ selectedFire: fire, selectedQuake: null, selectedOutage: null }),
+      setSelectedOutage: (outage) =>
+        set({ selectedOutage: outage, selectedQuake: null, selectedFire: null }),
     }),
     {
       name: 'globe.state',

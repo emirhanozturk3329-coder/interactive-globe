@@ -247,7 +247,7 @@ Hata yanıtı:
 | `GET /api/layers/fires` | `days=1..365`, `status=open\|all` | 30 dk | ✅ çalışıyor (NASA EONET) |
 | `GET /api/layers/weather` | — | 10 dk | ✅ çalışıyor (Open-Meteo, 22 şehir) |
 | `GET /api/layers/flights` | `bbox`, `limit` | — | ❌ `503` — kaynak erişilemiyor (§11.1) |
-| `GET /api/layers/outages` | — | — | ❌ Faz 3 (501 döner) |
+| `GET /api/layers/outages` | — | 1 sa (+ ülke konumu 7 gün) | ✅ çalışıyor (Cloudflare Radar) |
 | `GET /api/briefing` | — | — | ❌ Faz 4 |
 | `POST /api/query` | — | — | ❌ Faz 4 |
 
@@ -472,13 +472,34 @@ Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test e
 | 🔥 Yangınlar | NASA EONET | ❌ | ✅ Çalışıyor (+ detay kartı) |
 | 🌦️ Hava durumu | Open-Meteo | ❌ | ✅ Çalışıyor (22 şehir) |
 | ✈️ Uçuşlar | adsb.fi / OpenSky / adsb.lol | ❌ | ❌ Kaynak erişilemiyor (bkz. §11.1) |
-| 📡 İnternet kesintileri | Cloudflare Radar | ✅ ücretsiz | ⏳ Sırada |
+| 📡 İnternet kesintileri | Cloudflare Radar | ✅ ücretsiz | ✅ Çalışıyor (+ detay kartı) |
 
 **Gerçekleşen:**
 - Yangın katmanı: turuncu (gerçek yangın) / gri (kontrollü yakma), büyüklüğe göre log ölçekli boyut, tıklanınca detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki)
 - Hava katmanı: sıcaklığa göre renk skalası, WMO simgeleri, yakınlaşınca etiket, tıklayınca kamera yaklaşır
+- Kesinti katmanı: kırmızı (devam eden) / gri (sonlanmış) nokta, kapsama göre boyut, 17 neden + 4 kapsam tipi TR/EN çevirili detay kartı
 - Sol panelde katman durumları: hazır / planlandı / **erişilemiyor**
-- API sürümü 0.4.0
+- API sürümü 0.5.0
+
+#### İnternet kesintisi katmanı — veri modeli notları
+
+Radar API'sinin iki kısıtı katmanın tasarımını belirledi:
+
+1. **Koordinat yok.** `annotations/outages` yalnızca ülke kodu döner (`locations: ["UA"]`).
+   Konum, ülke başına `entities/locations/{code}` çağrısıyla ayrıca alınır ve KV'de
+   **7 gün** cache'lenir. Sonuç: işaretçiler **ülke merkezine** düşer, olayın tam yerine
+   değil. Bu, detay kartında ve tez metninde açıkça belirtilir.
+2. **ASN düzeyi olaylarda `locations` boş.** Ülke `asnsDetails[].location.code` içinde
+   durur (ör. Movistar Kolombiya AS3816). Bu yedek olmadan olayların yaklaşık yarısı
+   haritada görünmüyordu; sağlayıcı önce `locations`, boşsa ASN ülkesine düşer.
+
+Pencere **30 gün** seçildi: ölçülen hacim 7 günde 2, 30 günde 10 olaydı — 7 gün
+katmanı neredeyse boş gösteriyordu. Radar bu pencere için `dateRange=30d` alır;
+TTL 60 dk (kesintiler yavaş değişir).
+
+Token `CLOUDFLARE_RADAR_TOKEN` olarak **wrangler secret** ile saklanır; `.dev.vars`
+yerel geliştirme içindir ve `.gitignore`'dadır (bu oturumda eklendi — öncesinde
+listede yoktu).
 
 ### Faz 4 — AI Brifing + Doğal Dil Sorgu
 **Tahmini: 2 saat**
@@ -687,6 +708,8 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 4 Ara 2026 | Kod bölme + OSM varsayılan + yükleme göstergesi |
 | 4 Ara 2026 | Cross-request promise hatası düzeltildi, bu doküman yazıldı |
 | 4-5 Ara 2026 | **Faz 3 başladı:** yangın (NASA EONET) + hava durumu (Open-Meteo) katmanları canlıda |
+| 6 Ara 2026 | Performans: tembel yükleme, skybox/terrain kapalı, ilk içerik 27→2.2 sn |
+| 6 Ara 2026 | **Faz 3 tamamlandı:** internet kesintileri (Cloudflare Radar) katmanı canlıda; API 0.5.0 |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |

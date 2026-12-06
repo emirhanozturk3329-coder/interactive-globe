@@ -116,5 +116,41 @@
     "size": "Büyüklük",
     "source": "Kaynak",
     "sourceLink": "Olay kaydı"
+  },
+  "outage": {
+    "statusActive": "Devam ediyor",
+    "statusEnded": "Sonlandı",
+    "cause": "Neden",
+    "type": "Kapsam",
+    "started": "Başlangıç",
+    "ended": "Bitiş",
+    "scope": "Ayrıntı",
+    "countryCenter": "İşaretçi ülke merkezinde gösterilir; kesinti daha dar bir bölgede olabilir.",
+    "sourceLink": "Radar kaydı",
+    "causes": {
+      "BLOCKING": "Engelleme",
+      "CABLE_CUT": "Kablo kesintisi",
+      "CYBERATTACK": "Siber saldırı",
+      "DNS": "DNS sorunu",
+      "FIRE": "Yangın",
+      "GOVERNMENT_DIRECTED": "Hükümet kaynaklı kapatma",
+      "MAINTENANCE": "Bakım çalışması",
+      "MECHANICAL": "Mekanik arıza",
+      "MILITARY_ACTION": "Askeri faaliyet",
+      "MISCONFIGURATION": "Yapılandırma hatası",
+      "NATURAL_DISASTER": "Doğal afet",
+      "NETWORK_PROBLEM": "Ağ sorunu",
+      "POWER_OUTAGE": "Elektrik kesintisi",
+      "SOFTWARE": "Yazılım hatası",
+      "TECHNICAL_PROBLEM": "Teknik sorun",
+      "UNKNOWN": "Bilinmiyor",
+      "WEATHER": "Hava koşulları"
+    },
+    "types": {
+      "NATIONWIDE": "Ülke geneli",
+      "REGIONAL": "Bölgesel",
+      "NETWORK": "Tek operatör",
+      "PLATFORM": "Platform"
+    }
   }
 }

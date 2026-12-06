@@ -24,17 +24,20 @@ import { useTranslation } from 'react-i18next'
 import { useEarthquakes } from '../hooks/useEarthquakes'
 import { useFires } from '../hooks/useFires'
 import { useFlights } from '../hooks/useFlights'
+import { useOutages } from '../hooks/useOutages'
 import { useTle } from '../hooks/useTle'
 import { useWeather } from '../hooks/useWeather'
 import { createEarthquakeLayer, QUAKE_ID_PREFIX, type EarthquakeLayer } from '../layers/earthquakes'
 import { createFireLayer, FIRE_ID_PREFIX, type FireLayer } from '../layers/fires'
 import { createFlightLayer, FLIGHT_ID_PREFIX, type FlightLayer } from '../layers/flights'
+import { createOutageLayer, OUTAGE_ID_PREFIX, type OutageLayer } from '../layers/outages'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { createWeatherLayer, WEATHER_ID_PREFIX, type WeatherLayer } from '../layers/weather'
 import { flyToPoint, registerCamera } from '../lib/camera'
-import type { Earthquake, FireEvent, Flight, WeatherPoint } from '../services/api'
+import type { Earthquake, FireEvent, Flight, OutageEvent, WeatherPoint } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 import { FireDetailCard } from './FireDetailCard'
+import { OutageDetailCard } from './OutageDetailCard'
 import { QuakeDetailCard } from './QuakeDetailCard'
 
 /**
@@ -83,11 +86,13 @@ export function GlobeView() {
   const fireLayerRef = useRef<FireLayer | null>(null)
   const weatherLayerRef = useRef<WeatherLayer | null>(null)
   const flightLayerRef = useRef<FlightLayer | null>(null)
+  const outageLayerRef = useRef<OutageLayer | null>(null)
   // Tıklama işleyicisi useEffect([]) içinde kurulduğu için güncel veriyi ref'ten okur.
   const quakesRef = useRef<Earthquake[]>([])
   const firesRef = useRef<FireEvent[]>([])
   const weatherRef = useRef<WeatherPoint[]>([])
   const flightsRef = useRef<Flight[]>([])
+  const outagesRef = useRef<OutageEvent[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
   /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
   const [tilesLoading, setTilesLoading] = useState(true)
@@ -105,6 +110,7 @@ export function GlobeView() {
   const fireVisible = useAppStore((s) => s.layers.fires)
   const weatherVisible = useAppStore((s) => s.layers.weather)
   const flightVisible = useAppStore((s) => s.layers.flights)
+  const outageVisible = useAppStore((s) => s.layers.outages)
   const isLive = useAppStore((s) => s.timeWindow.live)
 
   // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
@@ -116,6 +122,7 @@ export function GlobeView() {
   const fires = useFires()
   const weather = useWeather()
   const flights = useFlights()
+  const outages = useOutages()
 
   // Viewer ve katmanlar yalnızca bir kez oluşturulur.
   useEffect(() => {
@@ -199,6 +206,7 @@ export function GlobeView() {
     fireLayerRef.current = createFireLayer(viewer)
     weatherLayerRef.current = createWeatherLayer(viewer)
     flightLayerRef.current = createFlightLayer(viewer)
+    outageLayerRef.current = createOutageLayer(viewer)
 
     // Panellerin haritaya erişebilmesi için köprüye uygulama kaydet.
     // (Paneller Cesium'u import etmez — bkz. lib/camera.ts)
@@ -240,6 +248,7 @@ export function GlobeView() {
         (pickedId.startsWith(QUAKE_ID_PREFIX) ||
           pickedId.startsWith(FIRE_ID_PREFIX) ||
           pickedId.startsWith(WEATHER_ID_PREFIX) ||
+          pickedId.startsWith(OUTAGE_ID_PREFIX) ||
           pickedId.startsWith(FLIGHT_ID_PREFIX))
       viewer.scene.canvas.style.cursor = clickable ? 'pointer' : ''
     }, ScreenSpaceEventType.MOUSE_MOVE)
@@ -255,6 +264,7 @@ export function GlobeView() {
       if (!entity || typeof id !== 'string') {
         store.setSelectedQuake(null)
         store.setSelectedFire(null)
+        store.setSelectedOutage(null)
         return
       }
 
@@ -277,6 +287,17 @@ export function GlobeView() {
 
         store.setSelectedFire(fire)
         flyToPoint(fire.lon, fire.lat, 700_000, 1.4)
+        return
+      }
+
+      // --- İnternet kesintisi ---
+      if (id.startsWith(OUTAGE_ID_PREFIX)) {
+        const outageId = id.slice(OUTAGE_ID_PREFIX.length)
+        const outage = outagesRef.current.find((o) => o.id === outageId)
+        if (!outage) return
+
+        store.setSelectedOutage(outage)
+        flyToPoint(outage.lon, outage.lat, 2_500_000, 1.4)
         return
       }
 
@@ -324,11 +345,13 @@ export function GlobeView() {
       fireLayerRef.current?.destroy()
       weatherLayerRef.current?.destroy()
       flightLayerRef.current?.destroy()
+      outageLayerRef.current?.destroy()
       quakeLayerRef.current = null
       satLayerRef.current = null
       fireLayerRef.current = null
       weatherLayerRef.current = null
       flightLayerRef.current = null
+      outageLayerRef.current = null
       if (!viewer.isDestroyed()) viewer.destroy()
       viewerRef.current = null
     }
@@ -432,6 +455,13 @@ export function GlobeView() {
         )
         viewerRef.current?.scene.requestRender()
       }
+
+      if (state.selectedOutage?.id !== prev.selectedOutage?.id) {
+        outageLayerRef.current?.setSelected(
+          state.selectedOutage ? `${OUTAGE_ID_PREFIX}${state.selectedOutage.id}` : null,
+        )
+        viewerRef.current?.scene.requestRender()
+      }
     })
     return unsubscribe
   }, [])
@@ -497,6 +527,22 @@ export function GlobeView() {
     viewerRef.current?.scene.requestRender()
   }, [flights.data])
 
+  // Kesinti verisi değişince entity'leri güncelle.
+  useEffect(() => {
+    if (!outageLayerRef.current || !outages.data) return
+    const items = outages.data.data
+    outagesRef.current = items
+    outageLayerRef.current.update(items)
+
+    // Seçili kesinti listede kaldıysa koru, düştüyse temizle.
+    const selected = useAppStore.getState().selectedOutage
+    if (selected && !items.some((o) => o.id === selected.id)) {
+      useAppStore.getState().setSelectedOutage(null)
+    }
+
+    viewerRef.current?.scene.requestRender()
+  }, [outages.data])
+
   // Katman anahtarları.
   useEffect(() => {
     quakeLayerRef.current?.setVisible(quakeVisible)
@@ -522,6 +568,11 @@ export function GlobeView() {
     flightLayerRef.current?.setVisible(flightVisible)
     viewerRef.current?.scene.requestRender()
   }, [flightVisible])
+
+  useEffect(() => {
+    outageLayerRef.current?.setVisible(outageVisible)
+    viewerRef.current?.scene.requestRender()
+  }, [outageVisible])
 
   // Uydular sürekli hareket eder. requestRenderMode her kareyi çizmediği için,
   // yalnızca uydu katmanı açıkken 5 FPS'lik bir yenileme döngüsü çalıştırılır.
@@ -587,6 +638,7 @@ export function GlobeView() {
       {/* Seçili nesnenin ayrıntıları */}
       <QuakeDetailCard />
       <FireDetailCard />
+      <OutageDetailCard />
     </div>
   )
 }

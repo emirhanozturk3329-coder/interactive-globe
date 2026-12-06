@@ -5,15 +5,22 @@ import { fetchFinance } from './providers/finance'
 import { fetchFires } from './providers/fires'
 import { fetchFlights, WORLD_BBOX } from './providers/flights'
 import { fetchNews, type NewsTopic } from './providers/news'
+import {
+  fetchOutageLocation,
+  fetchOutages,
+  type OutageLocation,
+} from './providers/radar'
 import { fetchEarthquakes } from './providers/usgs'
 import { fetchWeather } from './providers/weather'
 
 export interface Env {
   CACHE?: KVNamespace
   ENVIRONMENT?: string
+  /** Cloudflare Radar API token'ı (wrangler secret). Yoksa kesinti katmanı 503 döner. */
+  CLOUDFLARE_RADAR_TOKEN?: string
 }
 
-const VERSION = '0.4.0'
+const VERSION = '0.5.0'
 const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
@@ -216,6 +223,56 @@ const routes: Route[] = [
 
   {
     method: 'GET',
+    path: '/api/layers/outages',
+    handler: async ({ env, ctx }) => {
+      const token = env.CLOUDFLARE_RADAR_TOKEN
+      if (!token) {
+        // Token yoksa upstream'i hiç denemeden açık bir yanıt dön.
+        return fail(
+          'İnternet kesintisi katmanı yapılandırılmamış: CLOUDFLARE_RADAR_TOKEN tanımlı değil.',
+          503,
+          { path: '/api/layers/outages', kind: 'unconfigured', available: false },
+        )
+      }
+
+      // Radar yanıtı koordinat içermez; ülke merkezleri ayrı uç noktadan gelir.
+      // Ülke konumları pratikte değişmez -> 7 gün cache (KV ücretsiz kotasını korur).
+      const resolveLocation = async (code: string): Promise<OutageLocation | null> => {
+        const result = await withCache<OutageLocation | null>(
+          env.CACHE,
+          `radar:loc:${code}`,
+          7 * 24 * 60 * 60,
+          () => fetchOutageLocation(code, token),
+          // null = çözülemedi; cache'leme ki bir sonraki istek tekrar denesin.
+          (value) => value !== null,
+          ctx,
+        )
+        return result.value
+      }
+
+      const result = await withCache(
+        env.CACHE,
+        'outages:30d:v1',
+        3600, // 60 dk — kesintiler yavaş değişir
+        () => fetchOutages(token, resolveLocation, '30d'),
+        (value) => Array.isArray(value),
+        ctx,
+      )
+
+      const items = result.value
+      return ok(items, {
+        source: 'Cloudflare Radar',
+        count: items.length,
+        active: items.filter((o) => o.active).length,
+        window: '30d',
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
+
+  {
+    method: 'GET',
     path: '/api/layers/flights',
     handler: async ({ env, url, ctx }) => {
       // DURUM (4 Ara 2026): Ücretsiz ADS-B kaynaklarının hiçbiri Cloudflare
@@ -284,10 +341,9 @@ const routes: Route[] = [
     },
   },
 ]
-// Faz 3-4 icin planlanan uc noktalar (endpoint) — sozlesme burada gorunur.
-// Not: fires, weather, flights artik calisiyor.
+// Faz 4 için planlanan uç noktalar (endpoint) — sözleşme burada görünür.
+// Not: fires, weather, flights, outages artık çalışıyor.
 const PLANNED = [
-  '/api/layers/outages',
   '/api/briefing',
   '/api/query',
 ]

@@ -7,10 +7,10 @@
 
 ## ⚡ 30 Saniyelik Özet
 
-**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, piyasa, haber).
-**Durum:** Canlıda, çalışıyor. 31 commit. Maliyet 0 TL.
-**Son commit:** `90bb248` (yükleme ilerleme çubuğu)
-**Sıradaki iş:** İnternet kesintileri katmanı (Cloudflare Radar) — **API token gerekir**
+**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber).
+**Durum:** Canlıda, çalışıyor. Maliyet 0 TL.
+**Son commit:** internet kesintileri katmanı (Cloudflare Radar)
+**Sıradaki iş:** Faz 4 — AI brifing + doğal dil sorgu (Groq) — **API anahtarı gerekir**
 
 ---
 
@@ -39,6 +39,7 @@
 | ISS uydusu | ✅ | `wheretheiss.at` yedeğinden SGP4 |
 | **Yangınlar** | ✅ | NASA EONET, 27 olay, turuncu/gri ayrımı, **detay kartı var** |
 | **Hava durumu** | ✅ | Open-Meteo, 22 şehir, sıcaklığa göre renk |
+| **İnternet kesintileri** | ✅ | Cloudflare Radar, son 30 gün, kırmızı/gri, **detay kartı var** |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -51,7 +52,6 @@
 |---|---|---|
 | **Uçuşlar** | ⚠️ "ERİŞİLEMİYOR" | OpenSky/adsb.fi/adsb.lol/airplanes.live + 4 proxy **hepsi** Cloudflare ağından engelli. Kod hazır, `FLIGHTS_ENABLED = true` ile açılır |
 | **Tiangong** | ❌ Yok | CelesTrak Cloudflare IP'lerinden timeout; ücretsiz yedek bulunamadı |
-| İnternet kesintileri | 📋 PLANLANDI | Sıradaki iş — anahtar gerekir |
 
 ---
 
@@ -74,34 +74,50 @@
 
 ---
 
-## 🎯 SIRADAKİ İŞ: İnternet Kesintileri (Cloudflare Radar)
+## ✅ TAMAMLANDI: İnternet Kesintileri (Cloudflare Radar)
 
-### Gereken
-**Cloudflare API token** (ücretsiz, 2 dakika):
-1. https://dash.cloudflare.com/profile/api-tokens
-2. **Create Token** → **Custom token**
-3. İzin: `Account` → `Account Analytics` → **Read**
-4. Oluştur, token'ı kopyala
+**6 Ara 2026 — canlıda doğrulandı.** `GET /api/layers/outages` → 30 günde 10 olay.
 
-### Sonra yapılacaklar (kod hazır değil, sıfırdan yazılacak)
+Yazılan dosyalar:
 ```
-workers/api/src/providers/radar.ts   → yeni
-workers/api/src/index.ts             → /api/layers/outages uç noktası
+workers/api/src/providers/radar.ts   → yeni (Radar istemcisi + ülke konumu çözümü)
+workers/api/src/index.ts             → /api/layers/outages ucu (API 0.5.0)
 apps/web/src/hooks/useOutages.ts     → yeni
 apps/web/src/layers/outages.ts       → yeni (Cesium katmanı)
+apps/web/src/components/OutageDetailCard.tsx → yeni
 ```
 
-**Uç nokta:** `GET https://api.cloudflare.com/client/v4/radar/annotations/outages`
-**Yetki:** `Authorization: Bearer <token>`
-**Token saklama:** `cd workers/api; npx wrangler secret put CLOUDFLARE_RADAR_TOKEN` **(koda asla yazılmaz)**
-**TTL:** 3600 sn (kesintiler yavaş değişir)
-**Görsel:** kırmızı uyarı noktaları + ülke adı + kesinti tipi
+**Öğrenilen iki kısıt (tezde belirtilmeli):**
+1. `annotations/outages` **koordinat vermiyor**, sadece ülke kodu. Konum
+   `entities/locations/{code}`'dan ayrıca alınıp 7 gün cache'leniyor →
+   işaretçiler **ülke merkezinde**, olayın tam yerinde değil.
+2. **ASN düzeyi** kesintilerde `locations` boş; ülke `asnsDetails[].location.code`
+   içinde. Bu yedek olmadan olayların ~yarısı kayboluyordu (kodda çözüldü).
 
-> **Not:** Cloudflare Radar bir Cloudflare servisi olduğu için Worker'dan erişilebilir olmalı (uçuşlardaki engel sorunu yaşanmaz). Ama **ilk iş token'ı test etmek** olsun — çalışmazsa zaman kaybetmeyelim.
+**Pencere 30 gün:** 7 günde 2 olay vardı, katman boş görünüyordu.
 
-### Alternatif (token istemezsen)
-- IODA (Georgia Tech) — https://api.ioda.inetintel.cc.gatech.edu/v2/events — anahtarsız, test edilmedi
-- Bu da çalışmazsa: katmanı uçuşlar gibi dürüstçe "ERİŞİLEMİYOR" işaretle ve Faz 4'e geç
+**Token:** `wrangler secret put CLOUDFLARE_RADAR_TOKEN` ile yüklendi.
+Yerel geliştirme için `workers/api/.dev.vars` (gitignore'da — bu oturumda eklendi).
+Token izni: `User Details: Read` (docs'a göre; `Account Analytics` değil).
+
+---
+
+## 🎯 SIRADAKİ İŞ: Faz 4 — AI Brifing + Doğal Dil Sorgu (Groq)
+
+### Gereken
+**Groq API anahtarı** (ücretsiz): https://console.groq.com/keys
+
+### Yapılacaklar
+```
+workers/api/src/providers/groq.ts    → yeni
+workers/api/src/index.ts             → /api/briefing (GET) + /api/query (POST)
+apps/web/src/components/panels/BriefingPanel.tsx → yeni
+```
+Groq anahtarı da **secret** olarak saklanır: `npx wrangler secret put GROQ_API_KEY`
+
+### Alternatif (anahtar istemezsen)
+- Faz 5: Watchlist + PWA bildirimi
+- Faz 6: Lighthouse / erişilebilirlik / README temizliği
 
 ---
 
@@ -116,6 +132,8 @@ apps/web/src/layers/outages.ts       → yeni (Cesium katmanı)
 | 5 | `apps/web/README.md` hâlâ Vite şablonu — silinecek |
 | 6 | Lisans belirtilmemiş — MIT önerilir |
 | 7 | Recharts kurulu ama kullanılmıyor (~150 KB) — Faz 4'te kullanılacak |
+| 8 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. İşaretçinin yeri olayın tam konumu DEĞİL |
+| 9 | Radar verisi seyrek — 30 günde ~10 olay. Katman açıkken boş görünürse bu normaldir |
 
 ---
 
@@ -130,6 +148,10 @@ npm run dev
 cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
 npm run dev
 ```
+
+> **Yerel API için `.dev.vars` gerekir** (`workers/api/.dev.vars`, gitignore'da).
+> İçinde `CLOUDFLARE_RADAR_TOKEN=...` olmalı; yoksa kesinti katmanı 503 döner,
+> diğer katmanlar çalışmaya devam eder.
 
 **Build (yerel test için):**
 ```powershell
@@ -150,11 +172,11 @@ npm run build
 
 | # | İş | Süre | Anahtar |
 |---|---|---|---|
-| **1** | İnternet kesintileri (Cloudflare Radar) | 1 saat | ✅ gerekir |
-| **2** | Faz 4: AI brifing + doğal dil sorgu (Groq) | 2 saat | ✅ gerekir |
-| **3** | Faz 5: Watchlist + PWA bildirimi | 1 saat | ❌ |
-| **4** | Faz 6 cila: Lighthouse, erişilebilirlik, README temizliği | 1-2 saat | ❌ |
-| **5** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
+| ~~1~~ | ~~İnternet kesintileri (Cloudflare Radar)~~ | ~~1 saat~~ | ✅ **bitti** |
+| **1** | Faz 4: AI brifing + doğal dil sorgu (Groq) | 2 saat | ✅ gerekir |
+| **2** | Faz 5: Watchlist + PWA bildirimi | 1 saat | ❌ |
+| **3** | Faz 6 cila: Lighthouse, erişilebilirlik, README temizliği | 1-2 saat | ❌ |
+| **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
 
 ---
 

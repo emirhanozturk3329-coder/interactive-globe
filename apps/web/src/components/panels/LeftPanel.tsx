@@ -13,13 +13,13 @@ const LAYER_ORDER: LayerId[] = [
 ]
 
 /** Faz 1-3'te gerçekten veri bağlanmış katmanlar. Diğerleri "planlandı" olarak işaretlenir. */
-const READY_LAYERS: LayerId[] = ['earthquakes', 'satellites', 'fires', 'weather']
+const READY_LAYERS: LayerId[] = ['earthquakes', 'satellites', 'fires', 'weather', 'outages']
 
 /**
  * Veri kaynağı altyapıdan erişilemeyen katmanlar.
  * Uçuşlar: ücretsiz ADS-B kaynakları Cloudflare Worker'lardan engelli (bkz. PROJE_DOKUMANI.md).
  */
-const UNAVAILABLE_LAYERS: LayerId[] = ['flights', 'outages']
+const UNAVAILABLE_LAYERS: LayerId[] = ['flights']
 
 function LayerRow({ layer }: { layer: LayerId }) {
   const { t } = useTranslation()

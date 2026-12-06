@@ -116,5 +116,41 @@
     "size": "Size",
     "source": "Source",
     "sourceLink": "Event record"
+  },
+  "outage": {
+    "statusActive": "Ongoing",
+    "statusEnded": "Ended",
+    "cause": "Cause",
+    "type": "Scope",
+    "started": "Started",
+    "ended": "Ended at",
+    "scope": "Detail",
+    "countryCenter": "The marker sits at the country centroid; the outage may be more local.",
+    "sourceLink": "Radar record",
+    "causes": {
+      "BLOCKING": "Blocking",
+      "CABLE_CUT": "Cable cut",
+      "CYBERATTACK": "Cyberattack",
+      "DNS": "DNS issue",
+      "FIRE": "Fire",
+      "GOVERNMENT_DIRECTED": "Government-directed shutdown",
+      "MAINTENANCE": "Maintenance",
+      "MECHANICAL": "Mechanical failure",
+      "MILITARY_ACTION": "Military action",
+      "MISCONFIGURATION": "Misconfiguration",
+      "NATURAL_DISASTER": "Natural disaster",
+      "NETWORK_PROBLEM": "Network problem",
+      "POWER_OUTAGE": "Power outage",
+      "SOFTWARE": "Software failure",
+      "TECHNICAL_PROBLEM": "Technical problem",
+      "UNKNOWN": "Unknown",
+      "WEATHER": "Weather"
+    },
+    "types": {
+      "NATIONWIDE": "Nationwide",
+      "REGIONAL": "Regional",
+      "NETWORK": "Single network",
+      "PLATFORM": "Platform"
+    }
   }
 }

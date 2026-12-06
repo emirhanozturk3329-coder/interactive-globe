@@ -195,3 +195,29 @@ export function getFlights(bbox?: BoundingBox, limit = 400) {
   }
   return request<Flight[]>(`/api/layers/flights?${query.toString()}`)
 }
+
+/* ---------- İnternet kesintileri (outages) ---------- */
+
+export type OutageEvent = {
+  id: string
+  locationCode: string
+  locationName: string
+  /** Ülke merkezi — olayın tam konumu değil. */
+  lon: number
+  lat: number
+  /** POWER_OUTAGE, CABLE_CUT, GOVERNMENT_DIRECTED, ... */
+  cause: string
+  /** NATIONWIDE, REGIONAL, NETWORK, PLATFORM */
+  type: string
+  scope: string | null
+  description: string | null
+  startDate: string
+  endDate: string | null
+  /** endDate yoksa kesinti hâlâ sürüyor. */
+  active: boolean
+  linkedUrl: string | null
+}
+
+export function getOutages() {
+  return request<OutageEvent[]>('/api/layers/outages')
+}

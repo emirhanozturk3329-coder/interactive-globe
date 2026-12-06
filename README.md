@@ -16,7 +16,7 @@ Yayın (deploy) adımları: [`DEPLOY.md`](./DEPLOY.md)
 | 2b | Deprem detay kartı (tıkla → ayrıntılar) | ✅ tamam |
 | 2c | Render performansı (boşta çizim yok) | ✅ tamam |
 | 2d | `/api/earthquakes` 500 hatası + cache düzeltmesi | ✅ tamam |
-| 3 | Ek veri katmanları (uçuş, yangın, hava, kesinti) | ⏳ sırada |
+| 3 | Ek veri katmanları (uçuş, yangın, hava, kesinti) | ✅ yangın/hava/kesinti · ❌ uçuş |
 | 4 | AI brifing + doğal dil sorgu | — |
 | 5 | Watchlist + PWA | — |
 | 6 | Cila + yayın (GitHub Pages + Cloudflare) | — |
