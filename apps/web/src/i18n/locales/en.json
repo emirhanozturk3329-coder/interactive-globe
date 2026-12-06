@@ -37,7 +37,11 @@
     },
     "briefing": {
       "title": "AI Briefing",
-      "empty": "Briefing connects in phase 4"
+      "loading": "Preparing briefing…",
+      "error": "Briefing is unavailable right now",
+      "badge": "AI",
+      "dataOnly": "app data only",
+      "sourceHint": "Generated with Cloudflare Workers AI. The model only uses real data collected by the app; the prompt explicitly forbids inventing information."
     }
   },
   "timeline": {

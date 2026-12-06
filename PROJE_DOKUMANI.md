@@ -248,8 +248,8 @@ Hata yanıtı:
 | `GET /api/layers/weather` | — | 10 dk | ✅ çalışıyor (Open-Meteo, 22 şehir) |
 | `GET /api/layers/flights` | `bbox`, `limit` | — | ❌ `503` — kaynak erişilemiyor (§11.1) |
 | `GET /api/layers/outages` | — | 1 sa (+ ülke konumu 7 gün) | ✅ çalışıyor (Cloudflare Radar) |
-| `GET /api/briefing` | — | — | ❌ Faz 4 |
-| `POST /api/query` | — | — | ❌ Faz 4 |
+| `GET /api/briefing` | `lang=tr\|en` | 30 dk | ✅ çalışıyor (Workers AI) |
+| `POST /api/query` | — | — | ❌ Faz 4b |
 
 ### Deprem eşiği kuralı (önemli)
 
@@ -710,6 +710,8 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 4-5 Ara 2026 | **Faz 3 başladı:** yangın (NASA EONET) + hava durumu (Open-Meteo) katmanları canlıda |
 | 6 Ara 2026 | Performans: tembel yükleme, skybox/terrain kapalı, ilk içerik 27→2.2 sn |
 | 6 Ara 2026 | **Faz 3 tamamlandı:** internet kesintileri (Cloudflare Radar) katmanı canlıda; API 0.5.0 |
+| 6 Ara 2026 | Tüm katman işaretçileri pürüzsüz daireye çevrildi (Cesium `point` → canvas billboard) |
+| 6 Ara 2026 | **Faz 4a:** AI brifing (Cloudflare Workers AI) canlıda; API 0.6.0 |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |

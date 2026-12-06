@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useTle } from '../../hooks/useTle'
 import { useAppStore } from '../../stores/appStore'
+import { BriefingPanel } from './BriefingPanel'
 import { FinancePanel } from './FinancePanel'
 import { NewsPanel } from './NewsPanel'
 
@@ -111,9 +112,7 @@ export function RightPanel() {
 
       <div className="scroll-thin flex-1 overflow-y-auto">
         <Section title={t('panels.briefing.title')}>
-          <div className="rounded border border-dashed border-border px-2 py-3 text-center text-[11px] text-text-dim">
-            {t('panels.briefing.empty')}
-          </div>
+          <BriefingPanel />
         </Section>
 
         <Section title={t('panels.finance.title')}>

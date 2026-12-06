@@ -11,5 +11,10 @@ id = "1aac1d70d4b043fea695d1005d3d316e"
 [vars]
 ENVIRONMENT = "production"
 
+# Workers AI (Faz 4 — brifing). Ücretsiz katman: günde 10.000 neuron.
+# Anahtar/kayıt gerekmez; mevcut Cloudflare hesabı yeterli.
+[ai]
+binding = "AI"
+
 [observability]
 enabled = true

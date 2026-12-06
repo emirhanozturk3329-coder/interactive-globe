@@ -7,10 +7,10 @@
 
 ## ⚡ 30 Saniyelik Özet
 
-**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber).
+**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing.
 **Durum:** Canlıda, çalışıyor. Maliyet 0 TL.
-**Son commit:** internet kesintileri katmanı (Cloudflare Radar)
-**Sıradaki iş:** Faz 4 — AI brifing + doğal dil sorgu (Groq) — **API anahtarı gerekir**
+**Son commit:** AI brifing (Cloudflare Workers AI)
+**Sıradaki iş:** Faz 5 — Watchlist + PWA bildirimi (anahtar gerekmiyor)
 
 ---
 
@@ -40,6 +40,7 @@
 | **Yangınlar** | ✅ | NASA EONET, 27 olay, turuncu/gri ayrımı, **detay kartı var** |
 | **Hava durumu** | ✅ | Open-Meteo, 22 şehir, sıcaklığa göre renk |
 | **İnternet kesintileri** | ✅ | Cloudflare Radar, son 30 gün, kırmızı/gri, **detay kartı var** |
+| **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -102,22 +103,85 @@ Token izni: `User Details: Read` (docs'a göre; `Account Analytics` değil).
 
 ---
 
-## 🎯 SIRADAKİ İŞ: Faz 4 — AI Brifing + Doğal Dil Sorgu (Groq)
+## ✅ TAMAMLANDI: Faz 4a — AI Brifing (Cloudflare Workers AI)
 
-### Gereken
-**Groq API anahtarı** (ücretsiz): https://console.groq.com/keys
+**6 Ara 2026 — canlıda doğrulandı.** `GET /api/briefing?lang=tr` → gerçek veriden
+4 maddelik Türkçe/İngilizce brifing. API 0.6.0.
 
-### Yapılacaklar
+Yazılan dosyalar:
 ```
-workers/api/src/providers/groq.ts    → yeni
-workers/api/src/index.ts             → /api/briefing (GET) + /api/query (POST)
+workers/api/src/providers/briefing.ts        → yeni (snapshot + prompt + Workers AI)
+workers/api/src/index.ts                     → /api/briefing (API 0.6.0)
+workers/api/wrangler.toml                    → [ai] binding
+apps/web/src/hooks/useBriefing.ts            → yeni
 apps/web/src/components/panels/BriefingPanel.tsx → yeni
 ```
-Groq anahtarı da **secret** olarak saklanır: `npx wrangler secret put GROQ_API_KEY`
 
-### Alternatif (anahtar istemezsen)
-- Faz 5: Watchlist + PWA bildirimi
-- Faz 6: Lighthouse / erişilebilirlik / README temizliği
+### Neden Workers AI (Groq değil)
+
+Groq'a giriş (`console.groq.com/authenticate`) "Something went wrong" hatası verdi;
+Groq durum sayfası %100 ayaktaydı, yani sorun giriş akışında. Workers AI seçildi:
+
+| | Groq | Workers AI |
+|---|---|---|
+| Kayıt/anahtar | gerekir | **gerekmez** (`env.AI` binding) |
+| Ücretsiz kota | 8K token/dk | 10.000 neuron/gün |
+| Kapasite | ~sınırlı | **günde ~380 brifing** (~72 neuron/brifing) |
+| Model | `openai/gpt-oss-20b` | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` |
+
+### Tasarım kuralı (AGENTS.md — uydurma yasak)
+
+- Modele **yalnızca bizim topladığımız gerçek veri özeti** verilir
+  (`buildSnapshot`: deprem dağılımı, en büyük/en yeni, yangın sayısı,
+  kesinti özeti, hava uçları). Tam listeler değil → ~420 karakter, token dostu.
+- Prompt'ta 6 açık kural var: "verilmeyen sayı/olay/tahmin **uydurma**",
+  "veri yoksa o konuda yorum yapma", "3-4 madde, madde başına 1 cümle".
+- Panelde **"AI · yalnızca uygulama verisi"** etiketi gösterilir.
+
+### Doğrulama (ölçüldü, iddia değil)
+
+- **13/13 birim testi geçti** (boş veri → hiçbir satır uydurulmuyor;
+  dolu veri → sayılar doğru: M6+ sayısı, en büyük, ortalama derinlik,
+  devam eden kesinti; TR + EN; snapshot < 1200 karakter).
+- Canlı çıktı snapshot ile birebir tutarlı: 45 deprem / M5.6 en büyük /
+  26 yangın (8 gerçek) / 9 kesinti / Buenos Aires 29°C.
+- Türkçe karakterler UTF-8 doğru (ham bayt kontrolü: `C4 B1` = `ı`).
+  Konsolda `�` görünmesi PowerShell'in görüntü kodlaması, veri değil.
+- Panel ekran görüntüsüyle doğrulandı (metin + etiket + saat damgası).
+- İlk çağrı ~8,7 sn (model), cache'ten sonra ~13 ms. TTL 30 dk.
+
+### Kota notu
+
+Ücretsiz neuron günde 10.000; bir brifing ~72 neuron → ~**138 brifing/gün**
+(önceki tahmin 380 fazla iyimserdi). 30 dk cache ile normal kullanımda
+günde 2-4 brifing olur, kota rahat yeter.
+
+### Kalan: Faz 4b — doğal dil sorgu (`/api/query`)
+
+`POST /api/query` hâlâ 501 döner (`PLANNED` listesinde). Aynı snapshot
+mantığıyla yapılabilir ama **kota** ve **halüsinasyon** riski daha yüksek
+(serbest soru → model daha çok uydurur). Öneri: brifing oturduktan sonra
+ayrı ele alınsın.
+
+---
+
+## 🎯 SIRADAKİ İŞ: Faz 5 — Watchlist + PWA bildirimi
+
+### Anahtar gerekmez
+```
+apps/web/src/stores/watchlistStore.ts   → yeni (localStorage)
+apps/web/src/components/WatchlistPanel.tsx → yeni
+public/manifest.webmanifest             → yeni
+public/sw.js                            → yeni (basit service worker)
+```
+
+### Fikir
+- Kullanıcı ülke/şehir/bölge işaretler ("Türkiye'de M5+ olursa haber ver")
+- Uygulama açıkken kontrol eder; bildirim izni varsa masaüstü bildirimi
+- Tam arka plan push için Cloudflare Cron + Web Push gerekir (daha büyük iş)
+
+### Alternatif
+- Faz 6: Lighthouse, erişilebilirlik, README temizliği, `apps/web/README.md` silme
 
 ---
 
@@ -163,8 +227,8 @@ npm run build
 > ⚠️ `cmd /c "set VAR=x && ..."` KULLANMA — cmd boşluğu değere katar, `CESIUM_BASE_URL` bozulur.
 
 **Yayın:**
-- Arayüz: `git push` → GitHub Actions otomatik (2-3 dk)
-- API: `cd workers/api; npx wrangler deploy` (elle, ~15 sn)
+- Arayüz: `git push` → GitHub Actions otomatik (~30-40 sn)
+- API: `cd workers/api; npx wrangler deploy` (elle, ~10 sn)
 
 ---
 
@@ -173,8 +237,9 @@ npm run build
 | # | İş | Süre | Anahtar |
 |---|---|---|---|
 | ~~1~~ | ~~İnternet kesintileri (Cloudflare Radar)~~ | ~~1 saat~~ | ✅ **bitti** |
-| **1** | Faz 4: AI brifing + doğal dil sorgu (Groq) | 2 saat | ✅ gerekir |
-| **2** | Faz 5: Watchlist + PWA bildirimi | 1 saat | ❌ |
+| ~~1~~ | ~~Faz 4a: AI brifing (Workers AI)~~ | ~~1 saat~~ | ✅ **bitti** |
+| **1** | Faz 5: Watchlist + PWA bildirimi | 1 saat | ❌ |
+| **2** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (kota/halüsinasyon riski) |
 | **3** | Faz 6 cila: Lighthouse, erişilebilirlik, README temizliği | 1-2 saat | ❌ |
 | **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
 

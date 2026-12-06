@@ -37,7 +37,11 @@
     },
     "briefing": {
       "title": "AI Brifing",
-      "empty": "Brifing Faz 4'te bağlanacak"
+      "loading": "Brifing hazırlanıyor…",
+      "error": "Brifing şu an alınamıyor",
+      "badge": "AI",
+      "dataOnly": "yalnızca uygulama verisi",
+      "sourceHint": "Cloudflare Workers AI ile üretildi. Model yalnızca uygulamanın topladığı gerçek verileri kullanır; verilmeyen bilgiyi uydurmaması için prompt'ta açık kural vardır."
     }
   },
   "timeline": {

@@ -221,3 +221,16 @@ export type OutageEvent = {
 export function getOutages() {
   return request<OutageEvent[]>('/api/layers/outages')
 }
+
+/* ---------- AI brifing (Cloudflare Workers AI) ---------- */
+
+export type Briefing = {
+  /** Modelin ürettiği kısa brifing metni (madde işaretli düz metin). */
+  text: string
+  /** Modele verilen veri özeti (şeffaflık için). */
+  snapshot: string
+}
+
+export function getBriefing(lang: 'tr' | 'en') {
+  return request<Briefing>(`/api/briefing?lang=${lang}`)
+}

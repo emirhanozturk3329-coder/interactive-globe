@@ -1,5 +1,11 @@
 import { withCache } from './cache'
 import { corsPreflight, fail, json, ok } from './http'
+import {
+  BRIEFING_MODEL,
+  buildSnapshot,
+  generateBriefing,
+  type BriefingLang,
+} from './providers/briefing'
 import { fetchTleSet } from './providers/celestrak'
 import { fetchFinance } from './providers/finance'
 import { fetchFires } from './providers/fires'
@@ -8,6 +14,7 @@ import { fetchNews, type NewsTopic } from './providers/news'
 import {
   fetchOutageLocation,
   fetchOutages,
+  type OutageEvent,
   type OutageLocation,
 } from './providers/radar'
 import { fetchEarthquakes } from './providers/usgs'
@@ -18,9 +25,11 @@ export interface Env {
   ENVIRONMENT?: string
   /** Cloudflare Radar API token'ı (wrangler secret). Yoksa kesinti katmanı 503 döner. */
   CLOUDFLARE_RADAR_TOKEN?: string
+  /** Workers AI binding (wrangler.toml [ai]). Yoksa brifing 503 döner. */
+  AI?: Ai
 }
 
-const VERSION = '0.5.0'
+const VERSION = '0.6.0'
 const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
@@ -273,6 +282,98 @@ const routes: Route[] = [
 
   {
     method: 'GET',
+    path: '/api/briefing',
+    handler: async ({ env, url, ctx }) => {
+      const ai = env.AI
+      if (!ai) {
+        // Binding yoksa upstream'i denemeden açık yanıt dön.
+        return fail('AI brifingi yapılandırılmamış: AI binding tanımlı değil.', 503, {
+          path: '/api/briefing',
+          kind: 'unconfigured',
+          available: false,
+        })
+      }
+
+      const raw = url.searchParams.get('lang')
+      const lang: BriefingLang = raw === 'en' ? 'en' : 'tr'
+      const now = Date.now()
+
+      // Girdi verisi: katmanlarla aynı sağlayıcılar, ayrı anahtar + uzun TTL.
+      // Panel 30 dk'da bir yenilenir; upstream'e gereksiz yük binmesin.
+      const [quakes, fires, weather] = await Promise.all([
+        withCache(
+          env.CACHE,
+          'brief:eq:v1',
+          900,
+          () => fetchEarthquakes({ from: now - DAY, to: now, minmag: 2.5, limit: 2000 }),
+          (value) => Array.isArray(value),
+          ctx,
+        ),
+        withCache(
+          env.CACHE,
+          'brief:fires:v1',
+          1800,
+          () => fetchFires(30, 'open'),
+          (value) => Array.isArray(value),
+          ctx,
+        ),
+        withCache(env.CACHE, 'brief:weather:v1', 1800, fetchWeather, undefined, ctx),
+      ])
+
+      // Kesintiler isteğe bağlı: Radar token'ı yoksa brifing yine çalışsın.
+      let outages: OutageEvent[] = []
+      const token = env.CLOUDFLARE_RADAR_TOKEN
+      if (token) {
+        const resolveLocation = async (code: string): Promise<OutageLocation | null> => {
+          const result = await withCache<OutageLocation | null>(
+            env.CACHE,
+            `radar:loc:${code}`,
+            7 * 24 * 60 * 60,
+            () => fetchOutageLocation(code, token),
+            (value) => value !== null,
+            ctx,
+          )
+          return result.value
+        }
+
+        const result = await withCache(
+          env.CACHE,
+          'brief:outages:v1',
+          1800,
+          () => fetchOutages(token, resolveLocation, '30d'),
+          (value) => Array.isArray(value),
+          ctx,
+        )
+        outages = result.value
+      }
+
+      const snapshot = buildSnapshot(
+        { quakes: quakes.value, fires: fires.value, outages, weather: weather.value },
+        lang,
+        now,
+      )
+
+      const result = await withCache(
+        env.CACHE,
+        `briefing:${lang}:v1`,
+        1800, // 30 dk — veri de bu sıklıkta yenileniyor
+        async () => ({ text: await generateBriefing(ai, snapshot, lang), snapshot }),
+        (value) => typeof value?.text === 'string' && value.text.length > 0,
+        ctx,
+      )
+
+      return ok(result.value, {
+        source: 'Cloudflare Workers AI',
+        model: BRIEFING_MODEL,
+        lang,
+        cached: result.cached,
+        cachedAt: result.cachedAt,
+      })
+    },
+  },
+
+  {
+    method: 'GET',
     path: '/api/layers/flights',
     handler: async ({ env, url, ctx }) => {
       // DURUM (4 Ara 2026): Ücretsiz ADS-B kaynaklarının hiçbiri Cloudflare
@@ -341,12 +442,9 @@ const routes: Route[] = [
     },
   },
 ]
-// Faz 4 için planlanan uç noktalar (endpoint) — sözleşme burada görünür.
-// Not: fires, weather, flights, outages artık çalışıyor.
-const PLANNED = [
-  '/api/briefing',
-  '/api/query',
-]
+// Faz 4'te planlanan uç nokta — sözleşme burada görünür.
+// Not: fires, weather, flights, outages, briefing artık çalışıyor.
+const PLANNED = ['/api/query']
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
