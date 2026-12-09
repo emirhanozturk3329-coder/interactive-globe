@@ -98,9 +98,9 @@ export function RightPanel() {
       }
     >
       <div className="flex items-center justify-between border-b border-border px-3 py-2">
-        <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-dim">
+        <h2 className="text-[10px] font-medium uppercase tracking-[0.16em] text-text-dim">
           {t('tabs.live')}
-        </span>
+        </h2>
         <button
           type="button"
           onClick={() => togglePanel('rightPanel')}

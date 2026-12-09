@@ -45,7 +45,7 @@ export function TopBar() {
           </svg>
         </span>
         <div className="leading-none">
-          <div className="text-[13px] font-semibold text-text-strong">{t('app.title')}</div>
+          <h1 className="text-[13px] font-semibold text-text-strong">{t('app.title')}</h1>
           <div className="mt-0.5 text-[10px] text-text-dim">{t('app.subtitle')}</div>
         </div>
       </div>

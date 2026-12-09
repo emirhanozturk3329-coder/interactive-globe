@@ -52,6 +52,19 @@ body {
   opacity: 0.55;
 }
 
+/* Klavye odağı görünür olsun.
+ * Fareyle tıklamada halka çıkmaz (`:focus-visible`), yalnızca klavyede görünür.
+ * Cesium widget'ları hariç tutulur: kendi odak stilleri var. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.cesium-widget canvas:focus-visible {
+  outline: none;
+}
+
 /* İnce kaydırma çubuğu (scrollbar) */
 .scroll-thin {
   scrollbar-width: thin;

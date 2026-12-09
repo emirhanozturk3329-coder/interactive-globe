@@ -1,10 +1,15 @@
 # Interactive Globe
 
-3D dünya üzerinde canlı veri katmanları: depremler, uydular, uçuşlar, yangınlar, hava durumu, internet kesintileri; yanında piyasa ve haber panelleri. Tamamen ücretsiz altyapıyla çalışacak şekilde tasarlandı (Cloudflare Workers + KV + GitHub Pages).
+3D dünya üzerinde canlı veri katmanları: depremler, uydular, yangınlar, hava durumu, internet kesintileri; yanında AI brifing, izleme listesi, piyasa ve haber panelleri. Tamamen ücretsiz altyapıyla çalışacak şekilde tasarlandı (Cloudflare Workers + KV + Workers AI + GitHub Pages).
+
+**Canlı site:** https://emirhanozturk3329-coder.github.io/interactive-globe/
+**API:** https://globe-api.globe-api.workers.dev
 
 Ayrıntılı yol haritası: [`PLAN.md`](./PLAN.md)
 **Kapsamlı proje dokümanı: [`PROJE_DOKUMANI.md`](./PROJE_DOKUMANI.md)**
+Son oturumun devir dosyası: [`OTURUM_DEVRAN.md`](./OTURUM_DEVRAN.md)
 Yayın (deploy) adımları: [`DEPLOY.md`](./DEPLOY.md)
+Lisans: [MIT](./LICENSE)
 
 ## Durum
 
@@ -17,9 +22,9 @@ Yayın (deploy) adımları: [`DEPLOY.md`](./DEPLOY.md)
 | 2c | Render performansı (boşta çizim yok) | ✅ tamam |
 | 2d | `/api/earthquakes` 500 hatası + cache düzeltmesi | ✅ tamam |
 | 3 | Ek veri katmanları (uçuş, yangın, hava, kesinti) | ✅ yangın/hava/kesinti · ❌ uçuş |
-| 4 | AI brifing + doğal dil sorgu | — |
-| 5 | Watchlist + PWA | — |
-| 6 | Cila + yayın (GitHub Pages + Cloudflare) | — |
+| 4 | AI brifing (Workers AI) | ✅ tamam · doğal dil sorgu ❌ |
+| 5 | İzleme listesi + PWA kurulabilirlik | ✅ tamam |
+| 6 | Cila (erişilebilirlik, lisans, action sürümleri) | ✅ tamam |
 
 ## Klasörler
 
@@ -42,14 +47,15 @@ PLAN.md         Yol haritası ve kararlar
 cd apps/web
 npm install
 
-# 2) Ortam değişkenleri
-copy .env.example .env      # Windows
-# MapTiler anahtarı varsa .env içine yazın; yoksa boş bırakın (OSM kullanılır)
-
-# 3) API (Worker) bağımlılıkları
+# 2) API (Worker) bağımlılıkları
 cd ../../workers/api
 npm install
 ```
+
+> **Not:** Harita altlıkları anahtarsız çalışır (OSM + Esri), `.env` gerekmez.
+> İnternet kesintileri katmanı için `workers/api/.dev.vars` içine
+> `CLOUDFLARE_RADAR_TOKEN=...` yazılır (gitignore'da). Yoksa yalnızca o katman
+> 503 döner, diğerleri çalışır. AI brifingi anahtar istemez (`[ai]` binding).
 
 ## Geliştirme
 
@@ -70,7 +76,15 @@ npm run dev
 Kontrol: `http://localhost:5173/api/health` şuna benzer bir yanıt dönmeli:
 
 ```json
-{"data":{"status":"ok","version":"0.1.0","environment":"development","cache":"kv"}}
+{"data":{"status":"ok","version":"0.6.0","environment":"development","cache":"kv"}}
+```
+
+## Test
+
+```bash
+cd apps/web
+npm test      # izleme listesi mantığı (15 test) + WCAG kontrast denetimi (12 çift)
+npm run lint  # oxlint
 ```
 
 ## Yayın (deploy)

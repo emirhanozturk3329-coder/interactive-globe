@@ -8,7 +8,7 @@
     "build": "node scripts/copy-cesium.mjs && tsc -b && vite build",
     "postinstall": "node scripts/copy-cesium.mjs",
     "lint": "oxlint",
-    "test": "node --experimental-strip-types tests/watchlist.test.mjs",
+    "test": "node --experimental-strip-types tests/watchlist.test.mjs && node tests/contrast.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -18,7 +18,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
-    "recharts": "^3.11.2",
     "satellite.js": "^6.0.2",
     "zustand": "^5.1.0"
   },

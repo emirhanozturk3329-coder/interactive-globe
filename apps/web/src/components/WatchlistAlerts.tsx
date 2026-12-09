@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useEarthquakes } from '../hooks/useEarthquakes'
 import i18n from '../i18n'
@@ -27,29 +27,54 @@ export function WatchlistAlerts() {
   // Kural yoksa gereksiz istek atma. Katman kapalı olsa bile izleme çalışır.
   const { data } = useEarthquakes({ enabled: hasEnabledRule })
 
-  const [alert, setAlert] = useState<QuakeAlert | null>(null)
-
-  // "seen" store'dan imperatif okunur: effect bağımlılığına girerse döngü riski var.
-  useEffect(() => {
-    if (!data) return
-
+  // Uyarı, gelen veriden TÜRETİLİR (render sırasında). setState ile kurulmaz.
+  //
+  // Neden useMemo: değerlendirme saf bir fonksiyon (kurallar + olaylar + seen).
+  // `seen` her değerlendirmede ilerlediği için memo anahtarına veri kimliğini
+  // koyuyoruz; aynı veri için tekrar hesaplanmaz.
+  const derived = useMemo(() => {
+    if (!data) return null
     const state = useWatchlistStore.getState()
     const result = evaluateRules(state.rules, data.data, state.seen)
-    state.setSeen(result.seen)
-
-    if (result.alerts.length === 0) return
-
-    const first = result.alerts[0]
-    setAlert(first)
-    sendDesktopNotification(first)
+    return { alerts: result.alerts, seen: result.seen }
   }, [data])
+
+  // Türetilen uyarının kimliği: aynı uyarıyı iki kez göstermemek için.
+  const alertKey = useMemo(() => {
+    const first = derived?.alerts[0]
+    if (!first) return null
+    return `${first.ruleId}:${first.fresh.map((q) => q.id).sort().join(',')}`
+  }, [derived])
+
+  // "görüldü" işaretlerini kalıcılaştır (harici depolar: localStorage + bildirim).
+  useEffect(() => {
+    if (!derived) return
+    useWatchlistStore.getState().setSeen(derived.seen)
+  }, [derived])
+
+  const [closedKey, setClosedKey] = useState<string | null>(null)
+
+  // Masaüstü bildiriminin tekrarını engelleyen ref (UI'ı etkilemez, render gerekmez).
+  const notifiedKey = useRef<string | null>(null)
+
+  // Yeni uyarı geldiyse masaüstü bildirimi at (yalnızca bir kez).
+  useEffect(() => {
+    if (!alertKey || notifiedKey.current === alertKey) return
+    notifiedKey.current = alertKey
+
+    const first = derived?.alerts[0]
+    if (first) sendDesktopNotification(first)
+  }, [alertKey, derived])
 
   // Uyarı 15 sn sonra kendiliğinden kapansın.
   useEffect(() => {
-    if (!alert) return
-    const id = window.setTimeout(() => setAlert(null), TOAST_TTL_MS)
+    if (!alertKey || closedKey === alertKey) return
+    const id = window.setTimeout(() => setClosedKey(alertKey), TOAST_TTL_MS)
     return () => window.clearTimeout(id)
-  }, [alert])
+  }, [alertKey, closedKey])
+
+  const alert: QuakeAlert | null =
+    alertKey && alertKey !== closedKey ? (derived?.alerts[0] ?? null) : null
 
   if (!alert) return null
 
@@ -63,6 +88,8 @@ export function WatchlistAlerts() {
           mag: alert.strongest.mag.toFixed(1),
         })
 
+  const close = () => setClosedKey(alertKey)
+
   return (
     <div className="pointer-events-auto absolute bottom-16 left-1/2 z-40 w-80 -translate-x-1/2 overflow-hidden rounded border border-danger/50 bg-surface/95 shadow-lg backdrop-blur">
       <div className="flex items-start gap-2 px-3 py-2">
@@ -75,7 +102,7 @@ export function WatchlistAlerts() {
         </div>
         <button
           type="button"
-          onClick={() => setAlert(null)}
+          onClick={close}
           aria-label={i18n.t('common.close')}
           className="-mr-1 shrink-0 rounded px-1 text-[12px] leading-none text-text-dim hover:text-text"
         >
@@ -97,7 +124,7 @@ export function WatchlistAlerts() {
             if (!app.layers.earthquakes) app.toggleLayer('earthquakes')
             app.setSelectedQuake(full)
             flyToPoint(full.lon, full.lat, 900_000, 1.4)
-            setAlert(null)
+            close()
           }}
           className="w-full rounded border border-border bg-surface-2 px-2 py-1 text-[10px] text-text transition-colors hover:border-accent-dim hover:text-accent"
         >
