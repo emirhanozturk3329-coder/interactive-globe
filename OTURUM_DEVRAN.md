@@ -7,10 +7,10 @@
 
 ## ⚡ 30 Saniyelik Özet
 
-**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing.
-**Durum:** Canlıda, çalışıyor. Maliyet 0 TL.
-**Son commit:** AI brifing (Cloudflare Workers AI)
-**Sıradaki iş:** Faz 5 — Watchlist + PWA bildirimi (anahtar gerekmiyor)
+**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi.
+**Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
+**Son commit:** Faz 6 cila (erişilebilirlik, lisans, action sürümleri)
+**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya Faz 4b (doğal dil sorgu)
 
 ---
 
@@ -46,6 +46,7 @@
 | **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
 | **İzleme listesi** | ✅ | Bölge + eşik kuralı, toast + masaüstü bildirimi, 15 birim testi |
 | **PWA** | ✅ | Kurulabilir (manifest + SW + ikonlar), /api önbelleklenmez |
+| **Erişilebilirlik** | ✅ | Kontrast 12/12 AA, h1/h2/h3 hiyerarşisi, `:focus-visible` |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -226,21 +227,68 @@ Arayüz tek toast gösterdiği için kullanıcı bunu hissetmez; testte belgelen
 
 ---
 
-## 🎯 SIRADAKİ İŞ: Faz 6 — Cila
+## ✅ TAMAMLANDI: Faz 6 — Cila
 
-### Kapsam (anahtar gerekmez)
-| # | İş | Not |
-|---|---|---|
-| 1 | `actions/checkout@v4` → v5, `setup-node@v4` → v5, `upload-pages-artifact`, `deploy-pages` | GitHub Node 20 uyarısı veriyor, ileride kırılır |
-| 2 | `apps/web/README.md` sil (hâlâ Vite şablonu) | |
-| 3 | Lisans ekle (MIT önerilir) | |
-| 4 | Lighthouse turu: erişilebilirlik, kontrast, başlık hiyerarşisi | |
-| 5 | `manifest`'e `mobile-web-app-capable` (deprecated uyarısı) | |
-| 6 | Recharts kurulu ama kullanılmıyor (~150 KB) — kaldır ya da kullan | |
+**9 Ara 2026 — canlıda doğrulandı. Tüm planlı fazlar bitti.**
 
-### Faz 5b (opsiyonel, büyük)
-Gerçek arka plan bildirimi: Cloudflare Cron + Web Push + VAPID + KV'de abonelik.
-KV ücretsiz planı günde 1.000 yazma — abonelik yazmaları dikkatli tasarlanmalı.
+| İş | Yapılan |
+|---|---|
+| GitHub action sürümleri | `checkout` v4→**v7**, `setup-node` v4→**v7**, `upload-pages-artifact` v3→**v5**, `deploy-pages` v4→**v5**. Hepsi `node24`; GitHub'ın "Node 20 deprecated" uyarısı **gitti** (workflow anotasyonu boş) |
+| Lisans | `LICENSE` — MIT, 2026 |
+| `apps/web/README.md` | Silindi (Vite şablonuydu) |
+| Recharts | Kaldırıldı (38 paket) |
+| Erişilebilirlik | `:focus-visible` stili, `h1` eklendi, `h3`→`h2` sıra düzeltmesi, kontrast denetimi |
+| Deprecation | `mobile-web-app-capable` eklendi |
+| README | Canlı adres, MIT, test bölümü, güncel faz tablosu |
+
+### Ölçülen erişilebilirlik sonuçları
+
+- **WCAG kontrast: 12/12 çift AA geçti** (`tests/contrast.mjs`, küçük metin eşiği 4.5:1).
+  En düşük: `text-dim / surface-2` = **5.12:1**. En yüksek: `text-strong / surface` = 16.19:1.
+- **Başlık hiyerarşisi canlıda:** 1× `h1`, 2× `h2`, 1× `h3` — sıra atlaması yok.
+  (Önceden hiç `h1` yoktu ve `h3` doğrudan geliyordu.)
+- Odak halkası yalnızca klavyede görünüyor (`:focus-visible`), fare tıklamasında çıkmıyor.
+
+### ⚠️ Düzeltilen yanlış iddia
+
+Dokümanda ve bu oturumda "Recharts kurulu ama kullanılmıyor (~150 KB)" yazıyordu.
+**Ölçüldü: Recharts bundle'a hiç girmiyordu** (import edilmediği için tamamen
+tree-shake edilmiş). Kaldırmak doğru karar ama gerekçe *performans değil*:
+`node_modules` 8.5 MB küçüldü, kurulum süresi ve bağımlılık yüzeyi azaldı.
+Tarayıcıya giden boyut **değişmedi**.
+
+### WatchlistAlerts sadeleştirmesi
+
+`alert` state'i effect içinde `setState` ile kuruluyordu (React lint uyarısı).
+Uyarıyı bastırmak yerine **`useMemo` ile türetmeye** geçildi; masaüstü bildirimi
+tekrarı `useRef` ile engelleniyor. Toast yeniden ekran görüntüsüyle doğrulandı.
+
+---
+
+## 📊 Proje durumu
+
+| Faz | Durum |
+|---|---|
+| 0–2d | ✅ |
+| 3 (yangın, hava, kesinti) | ✅ · uçuşlar ❌ (kaynak engelli) |
+| 4a (AI brifing) | ✅ |
+| 5 (watchlist + PWA) | ✅ |
+| 6 (cila) | ✅ |
+
+**Testler:** `cd apps/web; npm test` → 15 watchlist testi + 12 kontrast çifti.
+
+## 🎯 Kalan opsiyonel işler
+
+| # | İş | Süre | Not |
+|---|---|---|---|
+| 1 | Faz 5b: gerçek arka plan bildirimi | 4-6 saat | Cloudflare Cron + Web Push + VAPID; KV kotası riski |
+| 2 | Faz 4b: doğal dil sorgu (`/api/query`) | 1 saat | Serbest soruda halüsinasyon riski yüksek |
+| 3 | Cesium `Widgets` budaması | 30 dk | Küçük kazanç |
+| 4 | Gerçek Lighthouse turu | 20 dk | Elle çalıştırma gerekir (headless Chrome ile ölçülmedi) |
+
+> **Not:** Faz 4/6'da planlanan "Lighthouse turu" **tam olarak yapılmadı**.
+> Kontrast ve başlık hiyerarşisi elle ölçüldü; Lighthouse'un kendi skoru
+> (performans, best-practices, SEO) henüz alınmadı.
 
 ---
 
@@ -252,11 +300,13 @@ KV ücretsiz planı günde 1.000 yazma — abonelik yazmaları dikkatli tasarlan
 | 2 | **TLE ilk isteği 60-70 sn** — CelesTrak timeout + yedek zinciri. Sonrakiler 0.4 sn (cache) |
 | 3 | **Yangınlar bazen yavaş** — EONET 45 sn+'a çıkabiliyor; ilk istek timeout olabilir, ikinci çalışır |
 | 4 | KV ücretsiz planı günde 1.000 yazma — TTL'ler uzun tutuldu, normal trafikte sorun yok |
-| 5 | `apps/web/README.md` hâlâ Vite şablonu — silinecek |
-| 6 | Lisans belirtilmemiş — MIT önerilir |
-| 7 | Recharts kurulu ama kullanılmıyor (~150 KB) — Faz 4'te kullanılacak |
+| 5 | ~~`apps/web/README.md` Vite şablonu~~ — **silindi (Faz 6)** |
+| 6 | ~~Lisans yok~~ — **MIT eklendi (Faz 6)** |
+| 7 | ~~Recharts ~150 KB~~ — **düzeltme: bundle'a hiç girmiyordu.** Kaldırıldı ama performans gerekçesiyle değil |
 | 8 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. İşaretçinin yeri olayın tam konumu DEĞİL |
 | 9 | Radar verisi seyrek — 30 günde ~10 olay. Katman açıkken boş görünürse bu normaldir |
+| 10 | **Lighthouse turu yapılmadı** — kontrast (12/12) ve başlık hiyerarşisi elle ölçüldü, Lighthouse skoru alınmadı |
+| 11 | **Tiangong artık çalışıyor** — haritada görünüyor (ilk notlarda "yok" yazıyordu) |
 
 ---
 
@@ -305,9 +355,10 @@ npm run build
 | ~~1~~ | ~~İnternet kesintileri (Cloudflare Radar)~~ | ~~1 saat~~ | ✅ **bitti** |
 | ~~1~~ | ~~Faz 4a: AI brifing (Workers AI)~~ | ~~1 saat~~ | ✅ **bitti** |
 | ~~1~~ | ~~Faz 5: Watchlist + PWA~~ | ~~1,5 saat~~ | ✅ **bitti** |
-| **1** | Faz 6 cila: action sürümleri, Lighthouse, erişilebilirlik, README | 1-2 saat | ❌ |
-| **2** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | ❌ (KV kotası) |
-| **3** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (halüsinasyon riski) |
+| ~~1~~ | ~~Faz 6 cila~~ | ~~1-2 saat~~ | ✅ **bitti** |
+| **1** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | ❌ (KV kotası) |
+| **2** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (halüsinasyon riski) |
+| **3** | Gerçek Lighthouse turu | 20 dk | ❌ (elle çalıştırma) |
 | **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
 
 ---

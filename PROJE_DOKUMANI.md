@@ -712,6 +712,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 6 Ara 2026 | **Faz 3 tamamlandı:** internet kesintileri (Cloudflare Radar) katmanı canlıda; API 0.5.0 |
 | 6 Ara 2026 | Tüm katman işaretçileri pürüzsüz daireye çevrildi (Cesium `point` → canvas billboard) |
 | 6 Ara 2026 | **Faz 4a:** AI brifing (Cloudflare Workers AI) canlıda; API 0.6.0 |
+| 9 Ara 2026 | **Faz 6:** erişilebilirlik (focus/h1/h2/kontrast 12/12), MIT lisans, action v7/v5, recharts kaldırıldı |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |
