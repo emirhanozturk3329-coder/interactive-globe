@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware'
 import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
 import { defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
 
-export type BasemapId = 'street' | 'satellite' | 'dark'
+export type BasemapId = 'street' | 'satellite' | 'sentinel' | 'dark'
 
 /**
  * Veri görünümü.

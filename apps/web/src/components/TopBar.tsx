@@ -104,6 +104,7 @@ export function TopBar() {
             className="rounded border border-border bg-surface-2 px-1.5 py-1 text-[11px] text-text outline-none focus:border-accent-dim"
           >
             <option value="satellite">{t('basemap.satellite')}</option>
+            <option value="sentinel">{t('basemap.sentinel')}</option>
             <option value="dark">{t('basemap.dark')}</option>
             <option value="street">{t('basemap.street')}</option>
           </select>

@@ -20,7 +20,8 @@
   },
   "basemap": {
     "label": "Harita Altlığı",
-    "satellite": "Uydu",
+    "satellite": "Uydu (Esri)",
+    "sentinel": "Sentinel-2",
     "dark": "Koyu",
     "street": "Sokak"
   },

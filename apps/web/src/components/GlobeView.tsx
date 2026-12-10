@@ -43,13 +43,20 @@ import { QuakeDetailCard } from './QuakeDetailCard'
 /**
  * Harita altlıkları (base maps).
  *
- * Üçü de anahtarsız (keyless) çalışır — API anahtarı veya üyelik gerekmez:
- *  - satellite : Esri World Imagery (gerçek uydu görüntüsü)
+ * Hepsi anahtarsız (keyless) çalışır — API anahtarı veya üyelik gerekmez:
+ *  - satellite : Esri World Imagery (z19'a kadar detay, yakınlaşmada en iyi)
+ *  - sentinel  : Sentinel-2 cloudless 2024 (bulutsuz, parlak; z13'te biter)
  *  - dark      : Esri World Dark Gray (koyu tema, anahtarsız)
  *  - street    : OpenStreetMap standart
  *
+ * Neden iki uydu seçeneği: Sentinel-2 küresel görünümde çok daha temiz
+ * (bulutsuz mozaik, tarla dokusu görünür) ama yalnızca z13'e kadar veri var.
+ * Esri ise yakınlaşmada z19'a kadar detay verir. Kullanıcı seçer.
+ *
  * Not 1: MapTiler kullanılmıyor çünkü anahtar olmadan 403 döndürüyor.
- * Not 2: CARTO kullanılmıyor — tile'lar artık "API KEY REQUIRED" placeholder döndürüyor.
+ * Not 2: CARTO kullanılmıyor — tile'lar "API KEY REQUIRED" placeholder döndürüyor.
+ * Not 3: Google Earth görüntüleri KULLANILMIYOR — Google ToS ihlali olur
+ *        (resmi yol ücretli Maps Platform + Maxar/Airbus lisansı gerektirir).
  */
 function createImageryProvider(basemap: BasemapId): ImageryProvider {
   if (basemap === 'dark') {
@@ -66,6 +73,16 @@ function createImageryProvider(basemap: BasemapId): ImageryProvider {
       maximumLevel: 19,
     })
   }
+  if (basemap === 'sentinel') {
+    // EOX Sentinel-2 cloudless 2024 mozaiği (CC BY-NC-SA 4.0).
+    // Şablon sırası {z}/{y}/{x} — EOX WMTS TileMatrix satır/kolon sırası.
+    return new UrlTemplateImageryProvider({
+      url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
+      credit: new Credit('Sentinel-2 cloudless 2024 · EOX IT Services (CC BY-NC-SA 4.0)'),
+      // Mozaik z13'te bitiyor; üstünde Cesium otomatik olarak z13'ü büyütür.
+      maximumLevel: 13,
+    })
+  }
 
   // Dikkat: Esri şablonunda sıra {z}/{y}/{x} — Cesium {x}{y}{z} yer tutucularını destekler.
   return new UrlTemplateImageryProvider({
@@ -76,6 +93,27 @@ function createImageryProvider(basemap: BasemapId): ImageryProvider {
 }
 
 type Cursor = { lat: number; lon: number } | null
+
+/**
+ * Cesium kredi/atıf kutusunu oluşturur.
+ *
+ * Neden gerekli: Sentinel-2 cloudless mozaiği **CC BY-NC-SA 4.0** lisanslıdır ve
+ * kaynak belirtmek zorunludur. Esri görüntüleri de atıf ister.
+ *
+ * NEDEN AYRI KUTU: Cesium, verdiğimiz elemanın içine kendi yapısını kurup
+ * hem `className`'i hem `style`'ı eziyor — ölçüldü: eleman 0×0 kalıyordu,
+ * yani atıf görünmüyordu (lisans ihlali). Bu yüzden Cesium'a görünmez bir kap
+ * veriyoruz; atıf metnini kendimiz okuyup SABİT bir kutuda gösteriyoruz.
+ */
+export const CREDIT_HOST_ID = 'globe-credit-host'
+
+function createCreditContainer(): HTMLElement {
+  const el = document.createElement('div')
+  // Cesium bu elemanı kullanır ama görünmez kalır.
+  el.id = CREDIT_HOST_ID
+  el.style.display = 'none'
+  return el
+}
 
 export function GlobeView() {
   const { t } = useTranslation()
@@ -94,6 +132,8 @@ export function GlobeView() {
   const flightsRef = useRef<Flight[]>([])
   const outagesRef = useRef<OutageEvent[]>([])
   const [cursor, setCursor] = useState<Cursor>(null)
+  /** Görünür atıf metni (Cesium'un kredisini okuyup burada gösteriyoruz). */
+  const [credit, setCredit] = useState('')
   /** Harita karolari yukleniyor mu? (ilk yuklemede kullaniciya bilgi vermek icin) */
   const [tilesLoading, setTilesLoading] = useState(true)
   /**
@@ -152,7 +192,10 @@ export function GlobeView() {
       fullscreenButton: false,
       infoBox: false,
       selectionIndicator: false,
-      creditContainer: document.createElement('div'),
+      // Kredi (atıf) metni GÖRÜNÜR olmalı: Sentinel-2 mozaiği CC BY-NC-SA 4.0
+      // ve Esri görüntüleri atıf ister. Cesium kredileri bu elemana yazar.
+      // Sol alta, imleç koordinatlarının hemen üstüne yerleştiriyoruz.
+      creditContainer: createCreditContainer(),
 
       // YILDIZ ARKA PLANI KAPALI.
       // SkyBox 6 yüz + 6 doku dosyası (≈850 KB) indiriyor ve sadece süs.
@@ -200,6 +243,37 @@ export function GlobeView() {
       destination: Cartesian3.fromDegrees(28, 39, 14_000_000),
     })
     viewer.scene.requestRender()
+
+    // Atıf metnini Cesium'un görünmez kabından okuyup kendi kutumuzda göster.
+    // (Cesium'un kendi kutusu 0×0 kalıyordu — ölçüldü. Sentinel-2 CC BY-NC-SA
+    // olduğu için atıf görünür olmak ZORUNDA.)
+    // Cesium metni asenkron yazdığı için effect sırasına güvenmiyoruz:
+    // ilk birkaç saniye periyodik oku, değişince state'i güncelle.
+    let creditTimer: ReturnType<typeof setInterval> | null = null
+    const readCredits = (): void => {
+      const host = document.getElementById(CREDIT_HOST_ID)
+      const next = (host?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .replace('Data provided by:', '')
+        .replace(/^×/, '')
+        .trim()
+      if (next) {
+        setCredit((prev) => (prev === next ? prev : next))
+        if (creditTimer) {
+          clearInterval(creditTimer)
+          creditTimer = null
+        }
+      }
+    }
+    readCredits()
+    creditTimer = setInterval(readCredits, 400)
+    // 8 sn sonra durdur (kredi değişmez).
+    window.setTimeout(() => {
+      if (creditTimer) {
+        clearInterval(creditTimer)
+        creditTimer = null
+      }
+    }, 8000)
 
     quakeLayerRef.current = createEarthquakeLayer(viewer)
     satLayerRef.current = createSatelliteLayer(viewer)
@@ -437,6 +511,16 @@ export function GlobeView() {
     viewer.imageryLayers.removeAll()
     viewer.imageryLayers.addImageryProvider(createImageryProvider(basemap))
 
+    // Atıf metni altlık değişince değişir; yeniden oku.
+    const host = document.getElementById('globe-credit-host')
+    setCredit(
+      (host?.textContent ?? '')
+        .replace(/\s+/g, ' ')
+        .replace('Data provided by:', '')
+        .replace(/^×/, '')
+        .trim(),
+    )
+
     // Koyu temada zemin Esri Dark Gray; ülke/şehir adları için Esri etiket katmanı eklenir.
     if (basemap === 'dark') {
       viewer.imageryLayers.addImageryProvider(
@@ -666,7 +750,8 @@ export function GlobeView() {
 
   return (
     <div className="absolute inset-0">
-      <div ref={containerRef} className="h-full w-full" />
+      {/* relative: Cesium'un kredi kutusu (atıf) absolute konumlanıyor. */}
+      <div ref={containerRef} className="relative h-full w-full" />
 
       {/* Harita yukleme ilerlemesi — kullanici ne kadar bekleyecegini bilsin */}
       {tilesLoading && (
@@ -684,6 +769,13 @@ export function GlobeView() {
           <div className="mt-1.5 text-[9px] leading-snug text-text-dim">
             {t('globe.loadingHint')}
           </div>
+        </div>
+      )}
+
+      {/* Atıf (lisans şartı) — Sentinel-2 CC BY-NC-SA 4.0 */}
+      {credit && (
+        <div className="pointer-events-none absolute bottom-9 left-3 z-10 max-w-[52%] text-[9px] leading-tight text-text-dim/85">
+          {credit}
         </div>
       )}
 

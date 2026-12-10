@@ -20,7 +20,8 @@
   },
   "basemap": {
     "label": "Base Map",
-    "satellite": "Satellite",
+    "satellite": "Satellite (Esri)",
+    "sentinel": "Sentinel-2",
     "dark": "Dark",
     "street": "Street"
   },
