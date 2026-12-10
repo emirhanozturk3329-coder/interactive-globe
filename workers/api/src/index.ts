@@ -442,9 +442,26 @@ const routes: Route[] = [
     },
   },
 ]
-// Faz 4'te planlanan uç nokta — sözleşme burada görünür.
-// Not: fires, weather, flights, outages, briefing artık çalışıyor.
-const PLANNED = ['/api/query']
+// /api/query — BİLİNÇLİ OLARAK KAPSAM DIŞI (Faz 4b).
+//
+// Neden yapılmadı (tezde savunulan gerekçe):
+//   Brifing yalnızca İSTATİSTİK özet ile besleniyor (44 deprem, en büyük M5.6...).
+//   Serbest bir soruya güvenilir cevap için tek tek kayıtlar (yer adları, tarihler)
+//   modele verilmek zorunda; bu token maliyetini artırıyor ve modelin verilmeyen
+//   ayrıntıyı uydurma riskini yükseltiyor. Projenin temel ilkesi "uydurma veri yok"
+//   olduğu için özellik eklemek yerine kapsam dışı bırakmak seçildi.
+//
+// 501 yerine 410 (Gone) dönüyoruz: "bu uç nokta hiç var olmayacak" demek değil,
+// "bu sürümde sunulmuyor" demek.
+const OUT_OF_SCOPE: Record<string, { message: string; reason: string }> = {
+  '/api/query': {
+    message: 'Doğal dil sorgu bu sürümde sunulmuyor.',
+    reason:
+      'Serbest soruya güvenilir cevap üretmek için modele ham kayıtlar verilmesi gerekir; ' +
+      'bu, uydurma riskini artırdığı için "yalnızca gerçek veri" ilkesiyle çelişiyor. ' +
+      'Yerine /api/briefing (kural tabanlı özet) sunuluyor.',
+  },
+}
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -459,10 +476,13 @@ export default {
         }
       }
 
-      if (PLANNED.includes(url.pathname)) {
-        return fail('Bu uc nokta (endpoint) henuz hazir degil.', 501, {
+      const outOfScope = OUT_OF_SCOPE[url.pathname]
+      if (outOfScope) {
+        return fail(outOfScope.message, 410, {
           path: url.pathname,
-          plan: 'Faz 2+',
+          kind: 'out-of-scope',
+          reason: outOfScope.reason,
+          alternative: '/api/briefing',
         })
       }
 
@@ -471,7 +491,7 @@ export default {
           data: {
             version: VERSION,
             routes: routes.map((r) => `${r.method} ${r.path}`),
-            planned: PLANNED,
+            outOfScope: Object.keys(OUT_OF_SCOPE),
           },
         })
       }

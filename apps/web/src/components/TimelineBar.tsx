@@ -100,7 +100,8 @@ export function TimelineBar() {
             type="button"
             onClick={() => setSpan(preset.days)}
             className={
-              'px-1.5 py-1 text-[10px] transition-colors ' +
+              // py-1 → py-2: dokunma hedefi 24px'in altında kalıyordu (WCAG 2.5.8 target-size)
+              'min-h-6 px-2 py-1.5 text-[10px] transition-colors ' +
               (spanDays === preset.days
                 ? 'bg-accent-soft text-accent'
                 : 'text-text-dim hover:text-text')

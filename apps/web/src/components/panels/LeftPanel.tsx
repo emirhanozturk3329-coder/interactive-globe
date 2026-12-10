@@ -35,14 +35,14 @@ function LayerRow({ layer }: { layer: LayerId }) {
       title={unavailable ? t('layers.unavailableHint') : undefined}
       className={`group flex w-full items-center gap-2 rounded px-2 py-1.5 text-left transition-colors ${
         enabled ? 'bg-accent-soft/60' : 'hover:bg-surface-2'
-      } ${unavailable ? 'opacity-60' : ''}`}
+      }`}
     >
       <span
         className={`grid h-4 w-4 shrink-0 place-items-center rounded-sm border ${
           enabled
             ? 'border-accent bg-accent/20 text-accent'
             : 'border-border-strong text-transparent'
-        }`}
+        } ${unavailable ? 'opacity-50' : ''}`}
       >
         <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M2 6.5 4.5 9 10 3.5" />

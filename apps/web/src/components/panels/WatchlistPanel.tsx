@@ -149,8 +149,9 @@ export function WatchlistPanel() {
         {t('watch.onlyWhileOpen')}
       </p>
 
-      {/* Seçili bölgenin yaklaşık sınırı — kutu gerçek sınır değil, tezde belirtilmeli */}
-      <p className="text-[9px] leading-snug text-text-dim/80">
+      {/* Seçili bölgenin yaklaşık sınırı — kutu gerçek sınır değil, tezde belirtilmeli.
+          Not: opacity kullanmıyoruz; text-dim/80 kontrastı 4.0:1'e düşürüyordu. */}
+      <p className="text-[9px] leading-snug text-text-dim">
         {t('watch.bboxNote')}{' '}
         <span className="font-mono">
           {REGIONS[region].minLat}–{REGIONS[region].maxLat}°N, {REGIONS[region].minLon}–

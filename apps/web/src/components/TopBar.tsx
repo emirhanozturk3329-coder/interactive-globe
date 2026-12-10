@@ -23,7 +23,10 @@ function ApiStatus() {
       <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
       <span className="uppercase tracking-wider">{t('status.api')}</span>
       <span className="text-text">{t(`status.${state}`)}</span>
-      {data && <span className="font-mono opacity-60">v{data.data.version}</span>}
+      {data && (
+        // opacity-60 metni 2.78:1'e düşürüyordu (WCAG altı). text-dim tam = 5.54:1.
+        <span className="font-mono text-text-dim">v{data.data.version}</span>
+      )}
     </div>
   )
 }
