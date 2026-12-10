@@ -9,8 +9,8 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Faz 6 cila (erişilebilirlik, lisans, action sürümleri)
-**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya Faz 4b (doğal dil sorgu)
+**Son commit:** Lighthouse ölçümü + gerçek kontrast düzeltmeleri (a11y 100)
+**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya mobil Lighthouse ölçümü
 
 ---
 
@@ -46,7 +46,7 @@
 | **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
 | **İzleme listesi** | ✅ | Bölge + eşik kuralı, toast + masaüstü bildirimi, 15 birim testi |
 | **PWA** | ✅ | Kurulabilir (manifest + SW + ikonlar), /api önbelleklenmez |
-| **Erişilebilirlik** | ✅ | Kontrast 12/12 AA, h1/h2/h3 hiyerarşisi, `:focus-visible` |
+| **Erişilebilirlik** | ✅ | Lighthouse **100** (kontrast, dokunma hedefi, başlık hiyerarşisi, `:focus-visible`) |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -277,6 +277,66 @@ tekrarı `useRef` ile engelleniyor. Toast yeniden ekran görüntüsüyle doğrul
 
 **Testler:** `cd apps/web; npm test` → 15 watchlist testi + 12 kontrast çifti.
 
+## 📊 Lighthouse — gerçek ölçüm (10 Ara 2026)
+
+**Canlı site:** https://emirhanozturk3329-coder.github.io/interactive-globe/
+
+| Kategori | Skor |
+|---|---|
+| **Erişilebilirlik** | **100** |
+| **Best practices** | **100** |
+| **SEO** | **100** |
+| Performans (GPU'lu) | **74** |
+
+### Metrikler (masaüstü, GPU açık)
+
+| Metrik | Değer |
+|---|---|
+| First Contentful Paint | 0.5 s |
+| Largest Contentful Paint | 1.9 s |
+| Total Blocking Time | 360 ms |
+| Cumulative Layout Shift | 0.024 |
+
+### ⚠️ Ölçüm ortamı uyarısı (önemli)
+
+İlk ölçümde `--disable-gpu --use-angle=swiftshader` kullandım ve performans **56**,
+TBT **9.590 ms** çıktı. Sebep sitenin hatası değil: Cesium WebGL tabanlı ve
+yazılımsal render (SwiftShader) tüm GPU işlerini CPU'ya yığıyor.
+
+**Aynı site, aynı ayarlar, tek fark WebGL:**
+
+| | SwiftShader | GPU açık |
+|---|---|---|
+| Performans | 56 | **74** |
+| TBT | 9.590 ms | **360 ms** |
+
+TBT'nin **~%96'sı ölçüm artifaktıydı.** Tezde performans iddiası verilirken
+hangi ortamda ölçüldüğü mutlaka belirtilmeli. Notlar: `apps/web/tests/lighthouse-notes.mjs`
+
+**Ayrıca:** Lighthouse desktop preset `cpuSlowdownMultiplier=1` kullanıyor
+(CPU kısıtlaması yok). Yani 74 "gerçek donanım" performansı; mobil/3G senaryosu
+ölçülmedi. Mobil iddiası için ayrı ölçüm gerekir.
+
+### Düzeltilen erişilebilirlik hataları (91 → 100)
+
+Lighthouse 5 öğede kontrast ihlali ve 2 öğede dokunma hedefi sorunu buldu.
+**Benim kontrast testim 12/12 "geçti" diyordu — yanlış güvence veriyordu**,
+çünkü alfa kompozisyonunu hesaba katmıyordu (arayüzde `opacity-*` ve
+`bg-surface/85` var; ekranda görünen renk token'ın kendisi değil).
+
+| Hata | Ölçülen | Düzeltme |
+|---|---|---|
+| API sürümü `opacity-60` | 2.78:1 | opacity kaldırıldı → 5.54:1 |
+| Erişilemeyen katman satırı: **tüm satıra** `opacity-60` | 2.78:1 | opacity yalnız checkbox'a |
+| `text-text-dim/80` (kendi eklediğim not) | 4.00:1 | alfa kaldırıldı → 5.54:1 |
+| Zaman aralığı düğmeleri | < 24 px | `min-h-6 px-2 py-1.5` |
+
+`tests/contrast.mjs` artık **alfa bindirmesi modelliyor** ve bir **regresyon
+bölümü** içeriyor: eski hataların hâlâ eşik altında olduğunu doğruluyor
+(2.78 / 2.78 / 4.00), böylece test yanlış güvence veremez.
+
+---
+
 ## 🎯 Kalan opsiyonel işler
 
 | # | İş | Süre | Not |
@@ -305,7 +365,7 @@ tekrarı `useRef` ile engelleniyor. Toast yeniden ekran görüntüsüyle doğrul
 | 7 | ~~Recharts ~150 KB~~ — **düzeltme: bundle'a hiç girmiyordu.** Kaldırıldı ama performans gerekçesiyle değil |
 | 8 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. İşaretçinin yeri olayın tam konumu DEĞİL |
 | 9 | Radar verisi seyrek — 30 günde ~10 olay. Katman açıkken boş görünürse bu normaldir |
-| 10 | **Lighthouse turu yapılmadı** — kontrast (12/12) ve başlık hiyerarşisi elle ölçüldü, Lighthouse skoru alınmadı |
+| 10 | **Lighthouse yapıldı** — a11y/BP/SEO **100**, performans 74 (GPU'lu). ⚠️ SwiftShader ile ölçüm TBT'yi 26× şişirir (9.590 ms vs 360 ms), kullanmayın |
 | 11 | **Tiangong aralıklı çalışıyor** — CelesTrak 522 döndüğünde yok, döndüğünde var ve 1 saat cache'te kalıyor. Bu yüzden "bazen var bazen yok" görünür. ISS'in yedeği var, Tiangong'un yok |
 
 ---
@@ -357,9 +417,11 @@ npm run build
 | ~~1~~ | ~~Faz 5: Watchlist + PWA~~ | ~~1,5 saat~~ | ✅ **bitti** |
 | ~~1~~ | ~~Faz 6 cila~~ | ~~1-2 saat~~ | ✅ **bitti** |
 | **1** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | ❌ (KV kotası) |
-| **2** | Faz 4b: Doğal dil sorgu (`/api/query`) | 1 saat | ❌ (halüsinasyon riski) |
-| **3** | Gerçek Lighthouse turu | 20 dk | ❌ (elle çalıştırma) |
+| **2** | Mobil Lighthouse ölçümü (CPU 4× yavaşlatma) | 20 dk | ❌ (masaüstü ölçüldü, mobil değil) |
+| **3** | Performans 74 → 90+ | ? | ❌ Cesium TBT'si; kod bölmeyi daha da parçalamak gerekir |
 | **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
+| ~~—~~ | ~~Faz 4b: Doğal dil sorgu~~ | — | ✅ **kapsam dışı ilan edildi (410 + gerekçe)** |
+| ~~—~~ | ~~Gerçek Lighthouse turu~~ | ~~20 dk~~ | ✅ **bitti** (a11y/BP/SEO 100) |
 
 ---
 
