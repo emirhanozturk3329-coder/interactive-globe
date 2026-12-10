@@ -18,6 +18,21 @@ const target = join(root, 'public', 'cesiumStatic')
 
 const DIRS = ['Assets', 'ThirdParty', 'Widgets', 'Workers']
 
+/**
+ * Kopyalanmayacak varlıklar (deploy boyutunu küçültür).
+ *
+ * Yalnızca KULLANILMADIĞI DOĞRULANMIŞ olanlar burada. Her ekleme tarayıcıda
+ * 404/bozuk render kontrolüyle doğrulanmalı (bkz. OTURUM_DEVRAN.md).
+ *
+ *  - Assets/approximateTerrainHeights.json : GlobeView bu dosyayı yüklemeyi
+ *    kodla iptal ediyor (_initPromise = resolved). Hiç istenmiyor.
+ *  - Assets/IAU2006_XYS : ICRF↔fixed hassas dönüşüm verisi. Uygulama yalnızca
+ *    fromDegrees (sabit çerçeve) kullanıyor, ICRF hesabı yapmıyor.
+ *  - ThirdParty : glTF/3D Tiles/KML için (Draco, basis/KTX2, Google Earth,
+ *    zip). Projede 3D model veya KML yüklenmiyor.
+ */
+const EXCLUDE = ['Assets/approximateTerrainHeights.json', 'Assets/IAU2006_XYS', 'ThirdParty']
+
 async function exists(path) {
   try {
     await stat(path)
@@ -44,4 +59,24 @@ for (const dir of DIRS) {
   await cp(from, join(target, dir), { recursive: true })
 }
 
-console.log(`[cesium] Statik dosyalar kopyalandi -> public/cesiumStatic`)
+// Hariç tutulanları sil (önce kopyala-sonra-sil: tek yerde liste dursun).
+for (const rel of EXCLUDE) {
+  await rm(join(target, rel), { recursive: true, force: true })
+}
+
+const sizeOf = async (dir) => {
+  let total = 0
+  const walk = async (p) => {
+    const { readdir } = await import('node:fs/promises')
+    for (const entry of await readdir(p, { withFileTypes: true })) {
+      const full = join(p, entry.name)
+      if (entry.isDirectory()) await walk(full)
+      else total += (await stat(full)).size
+    }
+  }
+  await walk(dir)
+  return total
+}
+
+const mb = (await sizeOf(target)) / 1024 / 1024
+console.log(`[cesium] Statik dosyalar kopyalandi -> public/cesiumStatic (${mb.toFixed(2)} MB)`)

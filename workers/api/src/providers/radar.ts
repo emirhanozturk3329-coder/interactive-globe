@@ -14,6 +14,7 @@
  */
 
 import { fetchJson } from '../cache'
+import { outageCountryCodes } from '../lib/outage-country'
 
 const RADAR_API = 'https://api.cloudflare.com/client/v4/radar'
 
@@ -109,27 +110,6 @@ export async function fetchOutageLocation(
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null
 
   return { lat, lon, name: loc.name || loc.alpha2 || code }
-}
-
-/**
- * Bir olayın haritadaki ülke kodlarını bulur.
- *
- * Radar iki ayrı kırılımda olay veriyor:
- *  - ÜLKE düzeyi  → `locations: ["PF"]` dolu
- *  - ASN düzeyi   → `locations` BOŞ, ülke `asnsDetails[].location.code` içinde
- * Örneğin Movistar Kolombiya (AS3816) kesintisi yalnızca ASN alanında ülke taşır.
- * Bu yedek olmadan olayların ~%45'i haritada görünmüyordu.
- */
-function outageCountryCodes(a: AnnotationOutage): string[] {
-  const isAlpha2 = (c: unknown): c is string => typeof c === 'string' && /^[A-Za-z]{2}$/.test(c)
-
-  const direct = (a.locations ?? []).filter(isAlpha2)
-  if (direct.length > 0) return [...new Set(direct.map((c) => c.toUpperCase()))]
-
-  const viaAsn = (a.asnsDetails ?? [])
-    .map((d) => d.location?.code)
-    .filter(isAlpha2)
-  return [...new Set(viaAsn.map((c) => c.toUpperCase()))]
 }
 
 /**

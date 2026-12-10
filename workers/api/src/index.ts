@@ -1,5 +1,6 @@
 import { withCache } from './cache'
 import { corsPreflight, fail, json, ok } from './http'
+import { earthquakeCacheWindow } from './lib/cache-window'
 import {
   BRIEFING_MODEL,
   buildSnapshot,
@@ -89,26 +90,30 @@ const routes: Route[] = [
         return fail('Bitis tarihi gelecekte olamaz.', 400)
       }
 
-      // Canli pencere: 5 dakikalik kovaya yuvarlanir ki tum kullanicilar ayni cache'i paylassin.
-      const isLive = now - to < 10 * 60 * 1000
-      const bucket = 5 * 60 * 1000
-      const keyFrom = isLive ? Math.floor(from / bucket) * bucket : from
-      const keyTo = isLive ? Math.floor(to / bucket) * bucket : to
-
-      // Gecmis arsiv verisi degismez -> uzun TTL (7 gun). Canli -> 5 dakika.
-      const archive = now - to > 7 * 24 * 60 * 60 * 1000
-      const ttl = isLive ? 300 : archive ? 7 * 24 * 60 * 60 : 3600
+      // Cache penceresi/TTL hesabı lib/cache-window.ts içinde (saf, test edilebilir).
+      const win = earthquakeCacheWindow({ from, to, minmag, limit, now })
 
       const result = await withCache(
         env.CACHE,
-        `eq:${keyFrom}:${keyTo}:${minmag}:${limit}`,
-        ttl,
-        () => fetchEarthquakes({ from, to, minmag, limit }),
-        undefined,
+        `eq:v2:${win.cacheFrom}:${win.cacheTo}:${minmag}:${win.cacheLimit}`,
+        win.ttlSeconds,
+        () =>
+          fetchEarthquakes({
+            from: win.cacheFrom,
+            to: win.cacheTo,
+            minmag,
+            limit: win.cacheLimit,
+          }),
+        (value) => Array.isArray(value),
         ctx,
       )
 
-      return ok(result.value, {
+      // Genis pencereyi indirdiysek istenen araliga geri suz.
+      const items = win.needsFilter
+        ? result.value.filter((q) => q.time >= from && q.time <= to).slice(0, limit)
+        : result.value
+
+      return ok(items, {
         source: 'USGS',
         cached: result.cached,
         cachedAt: result.cachedAt,
