@@ -7,10 +7,10 @@
 
 ## ⚡ 30 Saniyelik Özet
 
-**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi.
+**Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Lighthouse ölçümü + gerçek kontrast düzeltmeleri (a11y 100)
-**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya mobil Lighthouse ölçümü
+**Son commit:** Erişilebilir tablo görünümü + mobil select-name düzeltmesi
+**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya mobil performans
 
 ---
 
@@ -46,7 +46,7 @@
 | **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
 | **İzleme listesi** | ✅ | Bölge + eşik kuralı, toast + masaüstü bildirimi, 15 birim testi |
 | **PWA** | ✅ | Kurulabilir (manifest + SW + ikonlar), /api önbelleklenmez |
-| **Erişilebilirlik** | ✅ | Lighthouse **100** (kontrast, dokunma hedefi, başlık hiyerarşisi, `:focus-visible`) |
+| **Erişilebilirlik** | ✅ | Lighthouse **100** (masaüstü + mobil), tablo görünümü, `:focus-visible` |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
 | Haber paneli | ✅ | BBC RSS |
 | TR/EN geçişi | ✅ | localStorage'da saklanıyor |
@@ -297,6 +297,32 @@ tekrarı `useRef` ile engelleniyor. Toast yeniden ekran görüntüsüyle doğrul
 | Total Blocking Time | 360 ms |
 | Cumulative Layout Shift | 0.024 |
 
+### Mobil ölçüm (CPU 4× yavaşlatma, 1.6 Mbps / 150 ms RTT)
+
+| Kategori | Masaüstü | Mobil |
+|---|---|---|
+| Performans | 74 | **56** |
+| Erişilebilirlik | 100 | **100** |
+| Best practices | 100 | 100 |
+| SEO | 100 | 100 |
+
+| Metrik | Mobil |
+|---|---|
+| FCP | 1.2 s |
+| LCP | 8.4 s |
+| TBT | 680 ms |
+| CLS | 0.071 |
+
+**Mobil performansın düşük olması beklenen ve dürüst bir sonuç:** LCP 8.4 s,
+1.6 Mbps bağlantıda **1.14 MB Cesium çekirdeğinin** inmesinden geliyor.
+3D motoru indirmeden harita çizilemez; bu projenin bilinen mimari sınırı
+(OTURUM_DEVRAN "Kalan darboğaz" bölümü). Mobil için gerçek çözüm 3D'yi
+bırakmak olurdu — o da projenin amacına aykırı.
+
+Mobil ölçümde erişilebilirlik **94** çıkmıştı: harita altlığı seçicisinin
+etiket metni mobilde CSS ile gizlendiği için `select-name` ihlali vardı
+(`htmlFor`/`id` bağı yoktu). Düzeltildi → 100.
+
 ### ⚠️ Ölçüm ortamı uyarısı (önemli)
 
 İlk ölçümde `--disable-gpu --use-angle=swiftshader` kullandım ve performans **56**,
@@ -334,6 +360,30 @@ Lighthouse 5 öğede kontrast ihlali ve 2 öğede dokunma hedefi sorunu buldu.
 `tests/contrast.mjs` artık **alfa bindirmesi modelliyor** ve bir **regresyon
 bölümü** içeriyor: eski hataların hâlâ eşik altında olduğunu doğruluyor
 (2.78 / 2.78 / 4.00), böylece test yanlış güvence veremez.
+
+---
+
+## ♿ Ekran okuyucu / klavye erişilebilirliği (10 Ara 2026)
+
+**Sorun:** uygulamanın ana içeriği 3D Cesium haritası — bir WebGL canvas'ı.
+Ekran okuyucu ve klavye kullanıcısı için **hiçbir bilgi taşımıyor**.
+Lighthouse bunu ölçmez (teknik olarak hata değil), ama gerçek bir boşluktu.
+
+**Çözüm:** üst çubukta **HARİTA / TABLO** geçişi (`aria-pressed`).
+
+`apps/web/src/components/TablePanel.tsx`:
+- Deprem / yangın / kesinti / hava verilerini gerçek HTML tablolarıyla sunar
+- Semantik: `<table>`, `<caption>`, `th scope="col"`, `th scope="row"`,
+  `role="tablist"/"tab"/"tabpanel"`, `aria-selected`, `aria-live="polite"`
+- Her satırda **"Haritada göster"** → haritaya geçip noktaya uçar
+- Katman kapalıysa sekme devre dışı + neden yazıyor
+- Uzun aralıklarda ilk 200 satır + "kalan N kayıt" bilgisi
+
+**DOM ile doğrulandı:** 1 `table`, 1 `caption`, 5 `scope="col"`,
+**41 `scope="row"`**, 4 `role="tab"`, `aria-selected` ×4, `aria-live` ×1.
+Ekran görüntüsüyle de kontrol edildi (tablo, sekmeler, geçiş düğmesi).
+
+Harita görünümü varsayılan kalır; tercih localStorage'da saklanır.
 
 ---
 
@@ -410,18 +460,29 @@ npm run build
 
 ## 📋 Kalan İşler (öncelik sırası)
 
-| # | İş | Süre | Anahtar |
+### ✅ Bitenler
+
+| İş | Sonuç |
+|---|---|
+| İnternet kesintileri (Cloudflare Radar) | ✅ 30 gün, 10 olay, detay kartı |
+| Faz 4a: AI brifing (Workers AI) | ✅ a11y/BP/SEO 100 |
+| Faz 5: Watchlist + PWA | ✅ 15 birim testi |
+| Faz 6 cila | ✅ MIT, erişilebilirlik, action v7/v5 |
+| Lighthouse turu | ✅ masaüstü + mobil |
+| Mobil Lighthouse ölçümü | ✅ a11y 100, perf 56 |
+| Ekran okuyucu görünümü | ✅ tablo görünümü |
+| Faz 4b: Doğal dil sorgu | ✅ kapsam dışı (410 + gerekçe) |
+| KV kota koruması | ✅ ~20.400 → ~1.400 anahtar |
+| Worker testleri | ✅ 35 test |
+| Cesium varlık budaması | ✅ 6.72 → 3.65 MB |
+
+### ❌ Sırada
+
+| # | İş | Süre | Not |
 |---|---|---|---|
-| ~~1~~ | ~~İnternet kesintileri (Cloudflare Radar)~~ | ~~1 saat~~ | ✅ **bitti** |
-| ~~1~~ | ~~Faz 4a: AI brifing (Workers AI)~~ | ~~1 saat~~ | ✅ **bitti** |
-| ~~1~~ | ~~Faz 5: Watchlist + PWA~~ | ~~1,5 saat~~ | ✅ **bitti** |
-| ~~1~~ | ~~Faz 6 cila~~ | ~~1-2 saat~~ | ✅ **bitti** |
-| **1** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | ❌ (KV kotası) |
-| **2** | Mobil Lighthouse ölçümü (CPU 4× yavaşlatma) | 20 dk | ❌ (masaüstü ölçüldü, mobil değil) |
-| **3** | Performans 74 → 90+ | ? | ❌ Cesium TBT'si; kod bölmeyi daha da parçalamak gerekir |
-| **4** | Cesium `Widgets` klasörü budaması | 30 dk | ❌ (küçük kazanç) |
-| ~~—~~ | ~~Faz 4b: Doğal dil sorgu~~ | — | ✅ **kapsam dışı ilan edildi (410 + gerekçe)** |
-| ~~—~~ | ~~Gerçek Lighthouse turu~~ | ~~20 dk~~ | ✅ **bitti** (a11y/BP/SEO 100) |
+| **1** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | KV kotası riski; 1. madde (kota koruması) yapıldı, artık daha güvenli |
+| **2** | Mobil performans: Cesium'u mobilde hafifletmek | 3-4 saat | Mimari sınır: LCP 8.4 s, 1.14 MB Cesium. 3D'den vazgeçmeden sınırlı |
+| **3** | Cesium `Widgets` klasörü budaması | 30 dk | Küçük kazanç (~0.5 MB, çoğu kullanılıyor) |
 
 ---
 
