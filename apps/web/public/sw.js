@@ -7,7 +7,10 @@
  *    (/cesiumStatic/) önbelleklenir; bunların adları içerikle değişir.
  *  - Sayfa gezinmelerinde ağ öncelikli; çevrimdışıysa son index.html.
  *
- * Arka plan push yok — bildirimler yalnızca uygulama açıkken kontrol edilir.
+ * ARKA PLAN PUSH (Faz 5b):
+ *  - Sunucu (Cloudflare Cron) şifreli push mesajı gönderir.
+ *  - Burada `push` olayı dinlenir ve bildirim gösterilir.
+ *  - Tarayıcı kapalıyken de çalışır (işletim sistemi SW'yi uyandırır).
  */
 
 const VERSION = 'v1'
@@ -96,5 +99,42 @@ self.addEventListener('fetch', (event) => {
           return response
         }),
     ),
+  )
+})
+
+/* ---------- Arka plan push (Faz 5b) ---------- */
+
+self.addEventListener('push', (event) => {
+  // Sunucu JSON g�nderir: { title, body, tag, url }
+  let data = { title: 'Interactive Globe', body: '', tag: 'globe-watch', url: './' }
+  try {
+    if (event.data) data = { ...data, ...event.data.json() }
+  } catch {
+    // G�vde JSON de�ilse (beklenmez) varsay�lanla devam et.
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      tag: data.tag,
+      icon: BASE + 'icon-192.png',
+      badge: BASE + 'icon-192.png',
+      data: { url: data.url },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url ?? './', self.registration.scope).href
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      // Uygulama zaten a��ksa onu �ne getir.
+      for (const client of clients) {
+        if (client.url === target && 'focus' in client) return client.focus()
+      }
+      return self.clients.openWindow(target)
+    }),
   )
 })

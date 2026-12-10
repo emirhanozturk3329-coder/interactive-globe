@@ -18,3 +18,11 @@ binding = "AI"
 
 [observability]
 enabled = true
+
+# Arka plan bildirimi (Faz 5b) — Faz 5b arka plan kontrolü.
+# HER 10 DAKİKA. KV YAZMA BÜTÇESİ (ücretsiz plan: 1.000/gün):
+#   144 çalışma/gün × ~1 yazma = ~144 yazma (%14). Güvenli.
+# Daha sık çalıştırmak kotayı riske atar; 10 dk deprem bildirimi için yeterli
+# (USGS'in kendi veri gecikmesi de dakikalar mertebesinde).
+[triggers]
+crons = ["*/10 * * * *"]

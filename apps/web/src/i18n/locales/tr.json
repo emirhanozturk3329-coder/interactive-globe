@@ -178,6 +178,19 @@
     "map": "Harita",
     "table": "Tablo"
   },
+  "push": {
+    "title": "Arka plan bildirimi",
+    "on": "açık",
+    "off": "kapalı",
+    "enable": "Arka planda bildir",
+    "disable": "Arka plan bildirimini kapat",
+    "working": "İşleniyor…",
+    "needRules": "Önce en az bir etkin kural ekleyin.",
+    "unsupported": "Bu tarayıcı arka plan bildirimini desteklemiyor. (iOS'te yalnızca ana ekrana eklenmiş uygulamada çalışır.)",
+    "denied": "Bildirim izni engellenmiş. Tarayıcı ayarlarından izin verin.",
+    "hintOff": "Abone olursanız tarayıcı kapalıyken de bildirim alırsınız (yaklaşık 10 dakika gecikmeyle).",
+    "hintOn": "Arka plan bildirimi açık. Uygulama kapalıyken de eşleşen depremler için bildirim gelir."
+  },
   "outage": {
     "statusActive": "Devam ediyor",
     "statusEnded": "Sonlandı",

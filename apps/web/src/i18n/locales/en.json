@@ -179,6 +179,19 @@
     "map": "Map",
     "table": "Table"
   },
+  "push": {
+    "title": "Background alerts",
+    "on": "on",
+    "off": "off",
+    "enable": "Notify in background",
+    "disable": "Turn off background alerts",
+    "working": "Working…",
+    "needRules": "Add at least one enabled rule first.",
+    "unsupported": "This browser does not support background notifications. (On iOS it only works in an app added to the home screen.)",
+    "denied": "Notification permission is blocked. Allow it in browser settings.",
+    "hintOff": "Subscribe to get notified even when the browser is closed (roughly 10 minutes delay).",
+    "hintOn": "Background alerts are on. You'll be notified of matching earthquakes even when the app is closed."
+  },
   "outage": {
     "statusActive": "Ongoing",
     "statusEnded": "Ended",

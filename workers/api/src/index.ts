@@ -1,6 +1,9 @@
 import { withCache } from './cache'
 import { corsPreflight, fail, json, ok } from './http'
 import { earthquakeCacheWindow } from './lib/cache-window'
+import { runOutagePushCheck } from './lib/push-cron'
+import { removeSubscription, saveSubscription } from './lib/push-store'
+import { REGIONS, type PushRule, type RegionId } from './lib/watch-rules'
 import {
   BRIEFING_MODEL,
   buildSnapshot,
@@ -28,12 +31,84 @@ export interface Env {
   CLOUDFLARE_RADAR_TOKEN?: string
   /** Workers AI binding (wrangler.toml [ai]). Yoksa brifing 503 döner. */
   AI?: Ai
+  /** Web Push VAPID anahtarları (wrangler secret). Yoksa push uçları 503 döner. */
+  VAPID_PUBLIC_KEY?: string
+  VAPID_PRIVATE_KEY?: string
+  /** VAPID `sub` alanı (mailto: veya https:). */
+  VAPID_SUBJECT?: string
 }
 
 const VERSION = '0.6.0'
 const DAY = 24 * 60 * 60 * 1000
 
 type Ctx = { env: Env; url: URL; request: Request; ctx: ExecutionContext }
+
+type SubscribeInput = {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+  rules: PushRule[]
+  lang: 'tr' | 'en'
+  createdAt: number
+}
+
+/**
+ * Abonelik isteği gövdesini doğrular.
+ *
+ * Güvenlik sınırı: endpoint ve anahtarlar istemciden gelir. Push servisi
+ * olmayan bir adrese mesaj göndermeyi engellemek için yalnızca https kabul
+ * edilir ve boyut sınırı konur.
+ */
+function parseSubscriptionBody(body: unknown): { value: SubscribeInput } | { error: string } {
+  if (typeof body !== 'object' || body === null) return { error: 'Govde nesne olmali.' }
+  const b = body as Record<string, unknown>
+
+  const endpoint = b.endpoint
+  if (typeof endpoint !== 'string' || !endpoint.startsWith('https://') || endpoint.length > 2000) {
+    return { error: 'Gecersiz endpoint (https olmali).' }
+  }
+
+  const keys = b.keys as Record<string, unknown> | undefined
+  const p256dh = keys?.p256dh
+  const auth = keys?.auth
+  if (typeof p256dh !== 'string' || p256dh.length < 40 || p256dh.length > 200) {
+    return { error: 'Gecersiz p256dh anahtari.' }
+  }
+  if (typeof auth !== 'string' || auth.length < 10 || auth.length > 100) {
+    return { error: 'Gecersiz auth anahtari.' }
+  }
+
+  if (!Array.isArray(b.rules) || b.rules.length === 0) {
+    return { error: 'En az bir kural gerekli.' }
+  }
+  if (b.rules.length > 10) return { error: 'En fazla 10 kural.' }
+
+  const rules: PushRule[] = []
+  for (const raw of b.rules) {
+    if (typeof raw !== 'object' || raw === null) return { error: 'Gecersiz kural.' }
+    const r = raw as Record<string, unknown>
+    const region = r.region
+    const minMag = r.minMag
+    if (typeof region !== 'string' || !(region in REGIONS)) {
+      return { error: `Gecersiz bolge: ${String(region)}` }
+    }
+    if (typeof minMag !== 'number' || !Number.isFinite(minMag) || minMag < 0 || minMag > 10) {
+      return { error: 'Gecersiz minMag (0-10).' }
+    }
+    rules.push({ region: region as RegionId, minMag })
+  }
+
+  const lang: 'tr' | 'en' = b.lang === 'en' ? 'en' : 'tr'
+
+  return {
+    value: {
+      endpoint,
+      keys: { p256dh, auth },
+      rules,
+      lang,
+      createdAt: typeof b.createdAt === 'number' ? b.createdAt : Date.now(),
+    },
+  }
+}
 
 type Route = {
   method: 'GET' | 'POST'
@@ -379,6 +454,65 @@ const routes: Route[] = [
 
   {
     method: 'GET',
+    path: '/api/push/key',
+    handler: async ({ env }) => {
+      // İstemci bu anahtarı pushManager.subscribe() içinde kullanır.
+      if (!env.VAPID_PUBLIC_KEY) {
+        return fail('Push bildirimi yapılandırılmamış: VAPID anahtarı yok.', 503, {
+          kind: 'unconfigured',
+          available: false,
+        })
+      }
+      return ok({ publicKey: env.VAPID_PUBLIC_KEY }, { source: 'VAPID' })
+    },
+  },
+
+  {
+    method: 'POST',
+    path: '/api/push/subscribe',
+    handler: async ({ env, request }) => {
+      if (!env.CACHE) {
+        return fail('Abonelik için CACHE (KV) binding gerekli.', 503, { kind: 'unconfigured' })
+      }
+
+      let body: unknown
+      try {
+        body = await request.json()
+      } catch {
+        return fail('Gecersiz JSON.', 400)
+      }
+
+      const parsed = parseSubscriptionBody(body)
+      if ('error' in parsed) return fail(parsed.error, 400)
+
+      const { count } = await saveSubscription(env.CACHE, parsed.value)
+      return ok({ subscribed: true, count }, { source: 'KV' })
+    },
+  },
+
+  {
+    method: 'POST',
+    path: '/api/push/unsubscribe',
+    handler: async ({ env, request }) => {
+      if (!env.CACHE) return fail('CACHE binding gerekli.', 503, { kind: 'unconfigured' })
+
+      let body: { endpoint?: unknown }
+      try {
+        body = (await request.json()) as { endpoint?: unknown }
+      } catch {
+        return fail('Gecersiz JSON.', 400)
+      }
+      if (typeof body.endpoint !== 'string' || body.endpoint.length < 10) {
+        return fail('endpoint gerekli.', 400)
+      }
+
+      const { count } = await removeSubscription(env.CACHE, body.endpoint)
+      return ok({ unsubscribed: true, count }, { source: 'KV' })
+    },
+  },
+
+  {
+    method: 'GET',
     path: '/api/layers/flights',
     handler: async ({ env, url, ctx }) => {
       // DURUM (4 Ara 2026): Ücretsiz ADS-B kaynaklarının hiçbiri Cloudflare
@@ -514,5 +648,22 @@ export default {
         kind: isUpstream ? 'upstream' : 'internal',
       })
     }
+  },
+
+  /**
+   * Cloudflare Cron Trigger — arka plan bildirim kontrolü (wrangler.toml [triggers]).
+   * Ücretsiz planda 10 dakikalık aralık → ~144 KV yazması/gün (kotanın ~%14'ü).
+   */
+  async scheduled(
+    _controller: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    ctx.waitUntil(
+      runOutagePushCheck(env, (query) => fetchEarthquakes(query)).then((result) => {
+        // Gözlemlenebilirlik: wrangler tail / dashboard loglarında görünür.
+        console.log('[cron] push kontrolu:', JSON.stringify(result))
+      }),
+    )
   },
 } satisfies ExportedHandler<Env>

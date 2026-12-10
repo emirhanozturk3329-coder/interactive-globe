@@ -11,7 +11,10 @@
     "skipLibCheck": true,
     "noEmit": true,
     "isolatedModules": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    // Testler (node --experimental-strip-types) `.ts` uzantısıyla import ediyor;
+    // Node ESM uzantısız yolu çözemiyor. noEmit olduğu için bu güvenli.
+    "allowImportingTsExtensions": true
   },
   "include": ["src/**/*.ts"]
 }

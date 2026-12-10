@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { REGIONS, type RegionId } from '../../lib/watchlist'
 import { useWatchlistStore } from '../../stores/watchlistStore'
+import { PushSettings } from './PushSettings'
 
 const REGION_ORDER: RegionId[] = [
   'turkey',
@@ -148,6 +149,9 @@ export function WatchlistPanel() {
       <p className="border-t border-border/60 pt-1.5 text-[9px] leading-snug text-text-dim">
         {t('watch.onlyWhileOpen')}
       </p>
+
+      {/* Arka plan bildirimi (Web Push) */}
+      <PushSettings />
 
       {/* Seçili bölgenin yaklaşık sınırı — kutu gerçek sınır değil, tezde belirtilmeli.
           Not: opacity kullanmıyoruz; text-dim/80 kontrastı 4.0:1'e düşürüyordu. */}
