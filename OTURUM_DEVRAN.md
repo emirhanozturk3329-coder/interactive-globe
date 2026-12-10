@@ -306,7 +306,7 @@ tekrarı `useRef` ile engelleniyor. Toast yeniden ekran görüntüsüyle doğrul
 | 8 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. İşaretçinin yeri olayın tam konumu DEĞİL |
 | 9 | Radar verisi seyrek — 30 günde ~10 olay. Katman açıkken boş görünürse bu normaldir |
 | 10 | **Lighthouse turu yapılmadı** — kontrast (12/12) ve başlık hiyerarşisi elle ölçüldü, Lighthouse skoru alınmadı |
-| 11 | **Tiangong artık çalışıyor** — haritada görünüyor (ilk notlarda "yok" yazıyordu) |
+| 11 | **Tiangong aralıklı çalışıyor** — CelesTrak 522 döndüğünde yok, döndüğünde var ve 1 saat cache'te kalıyor. Bu yüzden "bazen var bazen yok" görünür. ISS'in yedeği var, Tiangong'un yok |
 
 ---
 
