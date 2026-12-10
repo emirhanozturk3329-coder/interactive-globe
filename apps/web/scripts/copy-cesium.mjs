@@ -30,8 +30,36 @@ const DIRS = ['Assets', 'ThirdParty', 'Widgets', 'Workers']
  *    fromDegrees (sabit çerçeve) kullanıyor, ICRF hesabı yapmıyor.
  *  - ThirdParty : glTF/3D Tiles/KML için (Draco, basis/KTX2, Google Earth,
  *    zip). Projede 3D model veya KML yüklenmiyor.
+ *  - Widgets/Images (427 KB): BaseLayerPicker'ın sağlayıcı logo görselleri.
+ *    BaseLayerPicker KAPALI (GlobeView `baseLayerPicker: false`). Ayrıca
+ *    widgets.css yalnızca gömülü data: URI kullanıyor, bu klasöre referans YOK.
+ *  - Widgets/<kapalı widget klasörleri> (~46 KB): her biri ilgili widget
+ *    kapalıyken yüklenmiyor. widgets.css ve shared.css KORUNUYOR.
  */
-const EXCLUDE = ['Assets/approximateTerrainHeights.json', 'Assets/IAU2006_XYS', 'ThirdParty']
+const EXCLUDE = [
+  'Assets/approximateTerrainHeights.json',
+  'Assets/IAU2006_XYS',
+  'ThirdParty',
+  'Widgets/Images',
+  'Widgets/Animation',
+  'Widgets/BaseLayerPicker',
+  'Widgets/Cesium3DTilesInspector',
+  'Widgets/CesiumInspector',
+  'Widgets/CesiumWidget',
+  'Widgets/FullscreenButton',
+  'Widgets/Geocoder',
+  'Widgets/I3SBuildingSceneLayerExplorer',
+  'Widgets/InfoBox',
+  'Widgets/NavigationHelpButton',
+  'Widgets/PerformanceWatchdog',
+  'Widgets/ProjectionPicker',
+  'Widgets/SceneModePicker',
+  'Widgets/SelectionIndicator',
+  'Widgets/Timeline',
+  'Widgets/Viewer',
+  'Widgets/VoxelInspector',
+  'Widgets/VRButton',
+]
 
 async function exists(path) {
   try {
