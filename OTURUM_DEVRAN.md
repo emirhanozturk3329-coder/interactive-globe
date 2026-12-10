@@ -9,8 +9,8 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Mobil performans — zayıf cihazda Cesium koşullu yükleme
-**Sıradaki iş:** Opsiyonel — mobil Lighthouse turu veya gerçek cihazda push testi
+**Son commit:** Mobil Lighthouse 100 (veri-önce mimarisi doğrulandı)
+**Sıradaki iş:** Opsiyonel — gerçek cihazda push testi
 
 ---
 
@@ -515,9 +515,20 @@ Gerçek zamanlı CDP testi, **GPU'lu Chrome** (SwiftShader yok — CPU ısınmas
 
 ### Kalan
 
-Mobil performans skoru bu değişiklikle **ölçülmedi**. Zayıf cihazda Cesium hiç
-inmediği için LCP ≈ FCP olması beklenir, ama bunu doğrulamak için bir Lighthouse
-turu gerekir (yapılmadı — makine ısınmasın diye ertelendi).
+Mobil performans skoru bu değişiklikle **ölçüldü — 100**:
+
+| Kategori | Önce | Sonra |
+|---|---|---|
+| **Performans** | 56 | **100** |
+| LCP | 8.4 s | **1.2 s** |
+| TBT | 680 ms | **10 ms** |
+| Speed Index | 3.6 s | 1.8 s |
+| Erişilebilirlik | 100 | 100 |
+| Best practices | 100 | 100 |
+| SEO | 100 | 100 |
+
+**Neden bu kadar büyük fark:** Cesium hiç indirilmiyor. LCP artık ilk
+boyamayla aynı (1.2 s), çünkü en büyük içerik 3D canvas değil, tablo.
 
 ---
 
@@ -612,12 +623,18 @@ npm run build
 | Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 71 test |
 | Mobil performans ("veri önce") | ✅ zayıf cihazda Cesium hiç inmiyor |
 
+### ✅ Bitenler (devam)
+
+| İş | Sonuç |
+|---|---|
+| Mobil Lighthouse turu | ✅ **performans 100** (56'dan), LCP 8.4 → 1.2 s |
+| Cesium `Widgets` budaması | ✅ 3.65 → 3.19 MB |
+
 ### ❌ Sırada
 
 | # | İş | Süre | Not |
 |---|---|---|---|
-| **1** | Mobil Lighthouse turu (GPU'lu Chrome) | 5 dk | Bu değişikliğin skoru henüz ölçülmedi |
-| **2** | Gerçek cihazda push testi | 30 dk | Tarayıcı izni + push servisi gerekir |
+| **1** | Gerçek cihazda push testi | 30 dk | Tarayıcı izni + push servisi gerekir; bu ortamda yapılamaz |
 
 ---
 

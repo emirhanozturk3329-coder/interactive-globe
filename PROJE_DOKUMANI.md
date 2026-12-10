@@ -718,6 +718,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 10 Ara 2026 | **Mobil Lighthouse:** a11y 100, perf 56 (LCP 8.4 s — Cesium mimari sınırı). **Tablo görünümü** eklendi (ekran okuyucu) |
 | 10 Ara 2026 | **Faz 5b:** gerçek arka plan bildirimi (Web Push RFC 8291/8292, 10 dk cron, 71 test) |
 | 10 Ara 2026 | **Cesium budaması ikinci tur:** 3.65 → 3.19 MB (toplam 6.72'den −%53) |
+| 10 Ara 2026 | **Mobil performans:** zayıf cihazda Cesium hiç inmiyor → Lighthouse **100** (56'dan), LCP 8.4 → 1.2 s |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |
