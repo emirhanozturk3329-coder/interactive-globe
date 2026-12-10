@@ -9,8 +9,8 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Cesium varlık budaması ikinci tur (3.19 MB)
-**Sıradaki iş:** Opsiyonel — mobil performans veya gerçek cihazda push testi
+**Son commit:** Mobil performans — zayıf cihazda Cesium koşullu yükleme
+**Sıradaki iş:** Opsiyonel — mobil Lighthouse turu veya gerçek cihazda push testi
 
 ---
 
@@ -473,6 +473,54 @@ ile yüklendi. **Anahtarlar değiştirilirse tüm abonelikler geçersiz olur**
 
 ---
 
+## ✅ TAMAMLANDI: Mobil performans — "veri önce" mimarisi
+
+**10 Ara 2026 — canlıda.** Zayıf cihazda 3D yerine veri tablosu açılır.
+
+### Teşhis (ölçüldü)
+
+Mobil Lighthouse: ana iş parçacığı **20,1 s** meşgul, LCP 8,4 s. Sebep **ağ değil**
+(JS indirme 417 ms): Cesium'un 4,2 MB JS'ini ayrıştırıp çalıştırmak. Üstelik
+**tablo görünümünde bile Cesium bağlı tutuluyordu.**
+
+### Çözüm
+
+`lib/device.ts` (saf fonksiyon, 9 test) → zayıf cihaz tespiti:
+- ekran < 900 px · çekirdek < 4 · `saveData` · `prefers-reduced-data` · 2g/3g
+
+Zayıf cihazda **tablo ile başlanır ve Cesium HİÇ indirilmez** (doğrulandı:
+mobil emülasyonda **0 Cesium isteği**). 3D tek dokunuş uzakta (HARİTA düğmesi).
+
+`viewUserSet` bayrağı: kullanıcı görünümü **açıkça** seçmediyse her açılışta
+cihaza uygun varsayılan uygulanır (telefonda tablo, masaüstünde harita).
+
+### Yol boyunca bulunan 3 GERÇEK hata
+
+| # | Hata | Ölçüm | Çözüm |
+|---|---|---|---|
+| A | `requestRenderMode: true` iken `camera.flyTo` tween'i ilerlemiyor | rr=true → kamera yerinde; rr=false → hedefe gidiyor | uçuş boyunca kapat, bitince geri aç |
+| B | Sahne ilk karesini çizmeden `flyTo` → uçuş dakikalarca sürüyor | 1,2 sn'lik uçuş 30 sn+ | ilk render'ı bekle; varmadıysa `setView` ile garantile |
+| **C** | **Paneller gizliyken `-translate-x-full` yalnızca görsel kaydırıyor; flex düzeninde yer kaplamaya devam ediyor** | 504 px ekranda canvas **40 px** → sahne **hiç render etmiyor** | gizliyken `-ml-52`/`-mr-64` + dar ekranda paneller kapalı |
+
+**C asıl kök nedendi.** "Haritada göster çalışmıyor" şikâyetinin gerçek sebebi
+buydu: harita hiç çizilmiyordu, dolayısıyla kamera hareketi de görünmüyordu.
+
+### Doğrulama
+
+Gerçek zamanlı CDP testi, **GPU'lu Chrome** (SwiftShader yok — CPU ısınmasını
+önlemek için), mobil emülasyon 390×844:
+- Başlangıç: tablo, **0 Cesium isteği**
+- "Haritada göster" → kamera `lat 39 → 19.16`, `lon -67.18` (Porto Riko)
+- 24/24 web testi, kontrast 13/13
+
+### Kalan
+
+Mobil performans skoru bu değişiklikle **ölçülmedi**. Zayıf cihazda Cesium hiç
+inmediği için LCP ≈ FCP olması beklenir, ama bunu doğrulamak için bir Lighthouse
+turu gerekir (yapılmadı — makine ısınmasın diye ertelendi).
+
+---
+
 ## 🎯 Kalan opsiyonel işler
 
 | # | İş | Süre | Not |
@@ -562,13 +610,14 @@ npm run build
 | Worker testleri | ✅ 35 test |
 | Cesium varlık budaması | ✅ 6.72 → **3.19 MB** (−%53) |
 | Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 71 test |
+| Mobil performans ("veri önce") | ✅ zayıf cihazda Cesium hiç inmiyor |
 
 ### ❌ Sırada
 
 | # | İş | Süre | Not |
 |---|---|---|---|
-| **1** | Mobil performans: Cesium'u mobilde hafifletmek | 3-4 saat | Mimari sınır: LCP 8.4 s, 1.14 MB Cesium. 3D'den vazgeçmeden sınırlı |
-| **2** | Gerçek cihazda push testi | 30 dk | Bu ortamda yapılamadı (tarayıcı izni + push servisi gerekir) |
+| **1** | Mobil Lighthouse turu (GPU'lu Chrome) | 5 dk | Bu değişikliğin skoru henüz ölçülmedi |
+| **2** | Gerçek cihazda push testi | 30 dk | Tarayıcı izni + push servisi gerekir |
 
 ---
 
