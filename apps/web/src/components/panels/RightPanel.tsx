@@ -94,7 +94,8 @@ export function RightPanel() {
     <aside
       className={
         'relative z-10 flex w-64 shrink-0 flex-col border-l border-border bg-surface/85 backdrop-blur transition-transform ' +
-        (visible ? '' : 'translate-x-full')
+        // `-mr-64`: gizliyken düzenden tamamen çıkar (bkz. LeftPanel'deki not).
+        (visible ? '' : '-mr-64 translate-x-full')
       }
     >
       <div className="flex items-center justify-between border-b border-border px-3 py-2">

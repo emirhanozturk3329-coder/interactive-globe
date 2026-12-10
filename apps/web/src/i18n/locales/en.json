@@ -172,7 +172,8 @@
     "noFires": "No open fire events",
     "noOutages": "No outage records in the last 30 days",
     "noWeather": "No weather data",
-    "historyNote": "Showing data from the selected historical range."
+    "historyNote": "Showing data from the selected historical range.",
+    "mapHint": "The data view opened first on this device (the 3D engine downloads ~1.1 MB). Use the MAP button above for the 3D globe."
   },
   "view": {
     "label": "View",

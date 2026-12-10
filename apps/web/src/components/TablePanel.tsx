@@ -307,6 +307,7 @@ export function TablePanel() {
   const { t } = useTranslation()
   const tabs = useTabVisibility()
   const range = useTimeWindow()
+  const viewUserSet = useAppStore((s) => s.viewUserSet)
 
   // Açık sekme kapalı bir katmana denk gelirse ilk uygun sekmeye düş.
   const [tab, setTab] = useState<TabId>('earthquakes')
@@ -317,6 +318,11 @@ export function TablePanel() {
       <div className="mx-auto max-w-4xl px-4 py-4">
         <h2 className="text-[13px] font-semibold text-text-strong">{t('table.title')}</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-text-dim">{t('table.intro')}</p>
+
+        {/* Zayıf cihazda tablo otomatik açıldıysa 3D'nin varlığını hatırlat. */}
+        {!viewUserSet && (
+          <p className="mt-1 text-[10px] leading-relaxed text-accent/90">{t('table.mapHint')}</p>
+        )}
 
         {/* Sekmeler — gerçek tab semantiği (aria-selected + role=tab) */}
         <div

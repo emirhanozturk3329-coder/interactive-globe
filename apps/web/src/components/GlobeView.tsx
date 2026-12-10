@@ -33,7 +33,7 @@ import { createFlightLayer, FLIGHT_ID_PREFIX, type FlightLayer } from '../layers
 import { createOutageLayer, OUTAGE_ID_PREFIX, type OutageLayer } from '../layers/outages'
 import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { createWeatherLayer, WEATHER_ID_PREFIX, type WeatherLayer } from '../layers/weather'
-import { flyToPoint, registerCamera } from '../lib/camera'
+import { clearPendingFly, flyToPoint, peekPendingFly, registerCamera } from '../lib/camera'
 import type { Earthquake, FireEvent, Flight, OutageEvent, WeatherPoint } from '../services/api'
 import { useAppStore, type BasemapId } from '../stores/appStore'
 import { FireDetailCard } from './FireDetailCard'
@@ -208,20 +208,92 @@ export function GlobeView() {
     flightLayerRef.current = createFlightLayer(viewer)
     outageLayerRef.current = createOutageLayer(viewer)
 
+    // İlk render işareti: sahne hazır olmadan flyTo çağrılırsa uçuş dakikalar
+    // sürebiliyor (ölçüldü). postRender her çizimde tetiklenir.
+    let hasRendered = false
+    const removeFirstRender = viewer.scene.postRender.addEventListener(() => {
+      hasRendered = true
+    })
+
     // Panellerin haritaya erişebilmesi için köprüye uygulama kaydet.
     // (Paneller Cesium'u import etmez — bkz. lib/camera.ts)
-    registerCamera({
-      flyTo: (lon, lat, height, duration) => {
+    //
+    // Uçuş, ÖLÇÜLMÜŞ üç tuzak nedeniyle katmanlı çalışır:
+    //  1) `requestRenderMode: true` iken `camera.flyTo` tween'i ilerlemiyor.
+    //  2) Sahne ilk karesini çizmeden flyTo çağrılırsa uçuş dakikalarca sürüyor
+    //     (ölçüm: 1,2 sn'lik uçuş 30 sn+; sahne hazırken aynı uçuş 1 sn).
+    //  3) Mobilde GlobeView ilk kez indirilir; sahne saniyelerce hazır olmaz.
+    // Strateji: sahne hazır olana kadar bekle (render isteyerek), sonra yumuşak
+    // uçuş başlat; uçuş hedefe ulaşmadıysa anında setView ile tamamla.
+    const doFly = (lon: number, lat: number, height: number, duration: number): void => {
+      if (viewer.isDestroyed()) return
+      const target = Cartesian3.fromDegrees(lon, lat, height)
+
+      const applyInstantly = (): void => {
         if (viewer.isDestroyed()) return
+        clearPendingFly()
+        viewer.camera.setView({ destination: target })
+        viewer.scene.requestRenderMode = false
+        viewer.scene.requestRender()
+        window.setTimeout(() => {
+          if (!viewer.isDestroyed()) viewer.scene.requestRenderMode = true
+        }, 400)
+      }
+
+      // Sahne hazır olana kadar bekle (en fazla ~10 sn), her turda render iste.
+      let tries = 0
+      const waitReady = (): void => {
+        if (viewer.isDestroyed()) return
+        viewer.scene.requestRender()
+
+        if (!hasRendered && tries < 100) {
+          tries++
+          window.setTimeout(waitReady, 100)
+          return
+        }
+
+        // Hazır: yumuşak uçuş.
+        clearPendingFly()
+        viewer.scene.requestRenderMode = false
+        viewer.scene.requestRender()
+
+        const restore = () => {
+          if (!viewer.isDestroyed()) viewer.scene.requestRenderMode = true
+        }
+
         viewer.camera.flyTo({
-          destination: Cartesian3.fromDegrees(lon, lat, height),
+          destination: target,
           duration,
+          complete: restore,
+          cancel: restore,
         })
-      },
+
+        // GARANTİ: uçuş hedefe varmadıysa (tween ilerlemediyse) anında tamamla.
+        // 1 km'den uzaksa "varmadı" sayılır.
+        window.setTimeout(() => {
+          if (viewer.isDestroyed()) return
+          const d = Cartesian3.distance(viewer.camera.position, target)
+          if (d > 1000) applyInstantly()
+        }, duration * 1000 + 1200)
+      }
+
+      waitReady()
+    }
+
+    registerCamera({
+      flyTo: doFly,
       requestRender: () => {
         if (!viewer.isDestroyed()) viewer.scene.requestRender()
       },
     })
+
+    // Harita açılmadan ÖNCE bir uçuş istendi mi? (tablo → "Haritada göster")
+    // Handler kaydedildi; bekleyen isteği oku ve uygula (silmeden: StrictMode
+    // ikinci mount'unda da uygulanabilsin; doFly başlayınca temizler).
+    const pendingFlight = peekPendingFly()
+    if (pendingFlight) {
+      doFly(pendingFlight.lon, pendingFlight.lat, pendingFlight.height, pendingFlight.duration)
+    }
 
     const handler = new ScreenSpaceEventHandler(viewer.scene.canvas)
 
@@ -339,6 +411,7 @@ export function GlobeView() {
 
     return () => {
       handler.destroy()
+      removeFirstRender()
       registerCamera(null)
       quakeLayerRef.current?.destroy()
       satLayerRef.current?.destroy()

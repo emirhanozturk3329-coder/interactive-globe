@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -30,9 +30,21 @@ export function usePushSubscription() {
   const lang = i18n.language.startsWith('en') ? 'en' : 'tr'
 
   // Etkin kurallar (server yalnızca bunları değerlendirir).
-  const activeRules = rules
+  // useMemo: kimlik sabit kalsın, effect bağımlılıkları statik denetlenebilsin.
+  const rulesKey = rules
     .filter((r) => r.enabled)
-    .map((r) => ({ region: r.region as string, minMag: r.minMag }))
+    .map((r) => `${r.region}:${r.minMag}`)
+    .join('|')
+
+  const activeRules = useMemo(
+    () =>
+      rules
+        .filter((r) => r.enabled)
+        .map((r) => ({ region: r.region as string, minMag: r.minMag })),
+    // rulesKey tüm etkin kural değişimini temsil eder.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rulesKey],
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -60,7 +72,7 @@ export function usePushSubscription() {
     void updateSubscription({ rules: activeRules, lang }).catch(() => {
       /* sessiz: bir sonraki değişiklikte tekrar denenir */
     })
-  }, [status, lang, JSON.stringify(activeRules)])
+  }, [status, lang, activeRules])
 
   const enable = useCallback(async () => {
     setError(null)
@@ -77,7 +89,7 @@ export function usePushSubscription() {
       setStatus(msg === 'denied' ? 'denied' : 'error')
       setError(msg)
     }
-  }, [JSON.stringify(activeRules), lang])
+  }, [activeRules, lang])
 
   const disable = useCallback(async () => {
     setStatus('working')

@@ -79,7 +79,11 @@ export function LeftPanel() {
   return (
     <aside
       className={`relative z-10 flex w-52 shrink-0 flex-col border-r border-border bg-surface/85 backdrop-blur transition-transform ${
-        visible ? '' : '-translate-x-full'
+        // `-translate-x-full` yalnızca GÖRSEL olarak kaydırır; flex düzeninde
+        // 208 px yer kaplamaya devam eder. Dar ekranda bu, haritaya 40 px
+        // bırakıyordu (Cesium bu boyutta hiç render etmiyor). `-ml-52` paneli
+        // düzenden tamamen çıkarır.
+        visible ? '' : '-ml-52 -translate-x-full'
       }`}
     >
       <div className="flex items-center justify-between border-b border-border px-3 py-2">

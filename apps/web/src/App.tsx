@@ -26,9 +26,13 @@ function MapPlaceholder() {
   const { t } = useTranslation()
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-bg">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-bg px-6 text-center">
       <span className="h-9 w-9 animate-spin rounded-full border-2 border-accent/25 border-t-accent" />
       <span className="text-[11px] text-text-dim">{t('globe.loadingMap')}</span>
+      {/* 3D motor ~1.1 MB: yavas baglantida bunu soylemek gerekir. */}
+      <span className="max-w-64 text-[10px] leading-snug text-text-dim">
+        {t('globe.loadingHint')}
+      </span>
     </div>
   )
 }
@@ -46,27 +50,28 @@ export default function App() {
 
         <div className="relative min-w-0 flex-1">
           {/*
-            Harita HER ZAMAN bağlı kalır, tablo görünümünde yalnızca görsel
-            olarak gizlenir.
+            Harita KOŞULLU yüklenir: yalnızca harita görünümü açıkken.
 
-            Neden: önce koşullu render ediliyordu; tablo → harita geçişinde
-            Cesium sökülüp yeniden kuruluyordu (~1-2 sn) ve "Haritada göster"
-            o anda çalışmıyordu. Sabit tutmak hem uçuşu anında yapar hem
-            haritayı her geçişte yeniden indirmez.
+            Neden (ölçüldü): Cesium paketi 1.107 KB gzip ve mobilde ana iş
+            parçacığını ~20 sn meşgul ediyor (CPU 4×). Önceden tablo görünümünde
+            bile bağlı tutuluyordu; kullanıcı hiç 3D istemese de bu maliyeti
+            ödüyordu. Artık zayıf cihazda tablo ile başlanır ve Cesium HİÇ
+            indirilmez (LCP ≈ FCP).
 
-            `invisible` (visibility) kullanılıyor, `hidden` (display:none) değil:
-            display:none canvas'ı 0×0 yapar ve Cesium boyutlandırması bozulur.
+            Önceden koşullu render "Haritada göster çalışmıyor" hatasına yol
+            açmıştı; o sorun lib/camera.ts'teki `pendingFly` mekanizmasıyla
+            çözüldü: harita hazır değilken gelen uçuş isteği saklanır ve harita
+            kurulunca uygulanır. Yani geçiş artık güvenli.
           */}
-          <div
-            className={isTable ? 'invisible absolute inset-0' : 'absolute inset-0'}
-            aria-hidden={isTable}
-          >
-            <Suspense fallback={<MapPlaceholder />}>
-              <GlobeView />
-            </Suspense>
-            {/* İzleme listesi uyarıları — haritanın üstünde, harita alanına bağlı */}
-            <WatchlistAlerts />
-          </div>
+          {!isTable && (
+            <div className="absolute inset-0">
+              <Suspense fallback={<MapPlaceholder />}>
+                <GlobeView />
+              </Suspense>
+              {/* İzleme listesi uyarıları — haritanın üstünde, harita alanına bağlı */}
+              <WatchlistAlerts />
+            </div>
+          )}
 
           {/* Erişilebilir tablo görünümü: Cesium canvas'ı ekran okuyucuya görünmez */}
           {isTable && (

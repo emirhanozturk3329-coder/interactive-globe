@@ -171,7 +171,8 @@
     "noFires": "Açık yangın olayı yok",
     "noOutages": "Son 30 günde kesinti kaydı yok",
     "noWeather": "Hava durumu verisi yok",
-    "historyNote": "Geçmiş aralıktaki veriler gösteriliyor."
+    "historyNote": "Geçmiş aralıktaki veriler gösteriliyor.",
+    "mapHint": "Bu cihazda veri görünümü önce açıldı (3D motor ~1,1 MB indirir). 3D harita için üstteki HARİTA düğmesini kullanın."
   },
   "view": {
     "label": "Görünüm",

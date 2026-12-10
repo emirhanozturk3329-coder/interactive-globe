@@ -29,18 +29,26 @@ let handlers: CameraHandlers | null = null
  */
 let pendingFly: FlyRequest | null = null
 
-/** GlobeView tarafından çağrılır. */
+/** GlobeView tarafından çağrılır. Sadece handler'ı kaydeder. */
 export function registerCamera(next: CameraHandlers | null): void {
   handlers = next
+}
 
-  // Harita hazır oldu: bekleyen uçuş isteğini şimdi uygula.
-  if (next && pendingFly) {
-    const req = pendingFly
-    pendingFly = null
-    // Bir sonraki karede uç: GlobeView'ın başlangıç kamerası (setView) önce
-    // otursun, uçuş onun üzerine yazsın.
-    requestAnimationFrame(() => next.flyTo(req.lon, req.lat, req.height, req.duration))
-  }
+/**
+ * Bekleyen uçuş isteğini OKUR (silmez).
+ *
+ * Neden peek (take değil): React StrictMode geliştirmede effect'leri iki kez
+ * çalıştırır (mount → cleanup → mount). İstek ilk mount'ta silinirse, ilk
+ * viewer yok edilirken uçuş kaybolur. Bu yüzden istek, uçuş GERÇEKTEN
+ * başlayana kadar saklanır (bkz. clearPendingFly).
+ */
+export function peekPendingFly(): FlyRequest | null {
+  return pendingFly
+}
+
+/** Uçuş başladığında çağrılır. */
+export function clearPendingFly(): void {
+  pendingFly = null
 }
 
 /** Harita hazır mı? (Cesium yüklendi mi) */
@@ -59,4 +67,20 @@ export function flyToPoint(lon: number, lat: number, height = 2_500_000, duratio
 
 export function requestRender(): void {
   handlers?.requestRender()
+}
+
+/**
+ * Teşhis kancası (yalnızca referans tutar, veri sızdırmaz).
+ *
+ * Neden: "tablo → haritada göster" akışı tarayıcı otomasyonuyla test edilirken
+ * bekleyen uçuş isteğinin gerçekten oluşup oluşmadığı görülemiyordu. Bu kanca
+ * olmadan hata ayıklama tahmine dayanıyordu.
+ */
+if (typeof window !== 'undefined') {
+  ;(window as unknown as Record<string, unknown>).__globeCamera = {
+    flyToPoint,
+    isMapReady,
+    pendingFly: () => pendingFly,
+    hasHandlers: () => handlers !== null,
+  }
 }

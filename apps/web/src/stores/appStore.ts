@@ -2,6 +2,7 @@
 import { persist } from 'zustand/middleware'
 
 import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
+import { defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
 
 export type BasemapId = 'street' | 'satellite' | 'dark'
 
@@ -69,6 +70,13 @@ export type SelectedQuake = Earthquake | null
 export type AppState = {
   basemap: BasemapId
   view: ViewMode
+  /**
+   * Kullanıcı görünümü AÇIKÇA değiştirdi mi?
+   * false ise her açılışta cihaza uygun varsayılan uygulanır
+   * (telefonda tablo, masaüstünde harita). Böylece telefonda otomatik
+   * tabloya düşen bir kullanıcı masaüstünde harita görür.
+   */
+  viewUserSet: boolean
   layers: Record<LayerId, boolean>
   timeWindow: TimeWindow
   ui: { leftPanel: boolean; rightPanel: boolean }
@@ -98,7 +106,10 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       // Varsayilan: sokak (OSM). Uydu (Esri) karolari daha agir; kullanici isterse secer.
       basemap: 'street',
-      view: 'map',
+      // Yavas/zayif cihazda tablo ile basla: Cesium'un 4.2 MB JS'i ana is parcacigini
+      // ~20 sn mesgul ediyor (mobil olcum). 3D tek dokunus uzakta (ust cubuk HARITA).
+      view: initialView(readDeviceHints()),
+      viewUserSet: false,
       layers: {
         earthquakes: true,
         satellites: true,
@@ -108,14 +119,24 @@ export const useAppStore = create<AppState>()(
         outages: false,
       },
       timeWindow: liveWindow(1),
-      ui: { leftPanel: true, rightPanel: true },
+      ui: {
+        // Dar ekranda paneller kapalı başlar: 208+256 px panel, haritaya yer
+        // bırakmıyordu (ölçüldü: 504 px ekranda canvas 40 px kalıyor ve Cesium
+        // hiç render etmiyordu).
+        leftPanel: defaultPanelsOpen(readDeviceHints().width),
+        rightPanel: defaultPanelsOpen(readDeviceHints().width),
+      },
       selectedQuake: null,
       selectedFire: null,
       selectedOutage: null,
 
       setBasemap: (basemap) => set({ basemap }),
-      setView: (view) => set({ view }),
-      toggleView: () => set((state) => ({ view: state.view === 'map' ? 'table' : 'map' })),
+      setView: (view) => set({ view, viewUserSet: true }),
+      toggleView: () =>
+        set((state) => ({
+          view: state.view === 'map' ? 'table' : 'map',
+          viewUserSet: true,
+        })),
       toggleLayer: (layer) =>
         set((state) => ({ layers: { ...state.layers, [layer]: !state.layers[layer] } })),
       setTimeWindow: (window) =>
@@ -149,7 +170,21 @@ export const useAppStore = create<AppState>()(
     {
       name: 'globe.state',
       // Yalnızca kalıcı olması gereken alanlar saklanır; pencere ve seçim her açılışta sıfırlanır.
-      partialize: (state) => ({ basemap: state.basemap, view: state.view, layers: state.layers }),
+      partialize: (state) => ({
+        basemap: state.basemap,
+        view: state.view,
+        viewUserSet: state.viewUserSet,
+        layers: state.layers,
+      }),
+      // Yeniden yüklerken: kullanıcı görünümü seçmediyse cihaza uygun varsayılanı uygula.
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<typeof current>
+        return {
+          ...current,
+          ...p,
+          view: p.viewUserSet ? (p.view ?? current.view) : initialView(readDeviceHints()),
+        }
+      },
     },
   ),
 )
