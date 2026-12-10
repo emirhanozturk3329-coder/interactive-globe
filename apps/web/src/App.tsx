@@ -35,6 +35,7 @@ function MapPlaceholder() {
 
 export default function App() {
   const view = useAppStore((s) => s.view)
+  const isTable = view === 'table'
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg">
@@ -42,20 +43,39 @@ export default function App() {
 
       <main className="relative flex min-h-0 flex-1">
         <LeftPanel />
+
         <div className="relative min-w-0 flex-1">
-          {view === 'table' ? (
-            // Erişilebilir tablo görünümü: Cesium canvas'ı ekran okuyucuya görünmez.
-            <TablePanel />
-          ) : (
-            <>
-              <Suspense fallback={<MapPlaceholder />}>
-                <GlobeView />
-              </Suspense>
-              {/* İzleme listesi uyarıları — haritanın üstünde, harita alanına bağlı */}
-              <WatchlistAlerts />
-            </>
+          {/*
+            Harita HER ZAMAN bağlı kalır, tablo görünümünde yalnızca görsel
+            olarak gizlenir.
+
+            Neden: önce koşullu render ediliyordu; tablo → harita geçişinde
+            Cesium sökülüp yeniden kuruluyordu (~1-2 sn) ve "Haritada göster"
+            o anda çalışmıyordu. Sabit tutmak hem uçuşu anında yapar hem
+            haritayı her geçişte yeniden indirmez.
+
+            `invisible` (visibility) kullanılıyor, `hidden` (display:none) değil:
+            display:none canvas'ı 0×0 yapar ve Cesium boyutlandırması bozulur.
+          */}
+          <div
+            className={isTable ? 'invisible absolute inset-0' : 'absolute inset-0'}
+            aria-hidden={isTable}
+          >
+            <Suspense fallback={<MapPlaceholder />}>
+              <GlobeView />
+            </Suspense>
+            {/* İzleme listesi uyarıları — haritanın üstünde, harita alanına bağlı */}
+            <WatchlistAlerts />
+          </div>
+
+          {/* Erişilebilir tablo görünümü: Cesium canvas'ı ekran okuyucuya görünmez */}
+          {isTable && (
+            <div className="absolute inset-0">
+              <TablePanel />
+            </div>
           )}
         </div>
+
         <RightPanel />
       </main>
 

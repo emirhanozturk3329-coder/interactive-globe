@@ -16,11 +16,31 @@ export type CameraHandlers = {
   requestRender: () => void
 }
 
+type FlyRequest = { lon: number; lat: number; height: number; duration: number }
+
 let handlers: CameraHandlers | null = null
+
+/**
+ * Harita henüz hazır değilken gelen uçuş isteği.
+ *
+ * Neden gerekli: tablo görünümünden "Haritada göster"e basıldığında harita
+ * yeni kuruluyor olabilir. Önceden `handlers?.flyTo()` sessizce hiçbir şey
+ * yapmıyordu (harita açılıyor ama istenen noktaya gitmiyordu).
+ */
+let pendingFly: FlyRequest | null = null
 
 /** GlobeView tarafından çağrılır. */
 export function registerCamera(next: CameraHandlers | null): void {
   handlers = next
+
+  // Harita hazır oldu: bekleyen uçuş isteğini şimdi uygula.
+  if (next && pendingFly) {
+    const req = pendingFly
+    pendingFly = null
+    // Bir sonraki karede uç: GlobeView'ın başlangıç kamerası (setView) önce
+    // otursun, uçuş onun üzerine yazsın.
+    requestAnimationFrame(() => next.flyTo(req.lon, req.lat, req.height, req.duration))
+  }
 }
 
 /** Harita hazır mı? (Cesium yüklendi mi) */
@@ -29,7 +49,12 @@ export function isMapReady(): boolean {
 }
 
 export function flyToPoint(lon: number, lat: number, height = 2_500_000, duration = 1.8): void {
-  handlers?.flyTo(lon, lat, height, duration)
+  if (handlers) {
+    handlers.flyTo(lon, lat, height, duration)
+    return
+  }
+  // Harita henüz kurulmadı: isteği sakla, registerCamera gelince çalıştır.
+  pendingFly = { lon, lat, height, duration }
 }
 
 export function requestRender(): void {
