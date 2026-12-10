@@ -198,9 +198,9 @@ apps/web/tests/watchlist.test.mjs                → yeni (15 test)
 - Aynı olay bir daha uyarı vermez (`seen` listesi, kural başına 300 kimlik)
 - Toast + (izin varsa) masaüstü bildirimi + "Haritada göster"
 
-**Bilinen sınır (arayüzde de yazıyor):** kontrol yalnızca uygulama açıkken
-çalışır. Arka plan push yok — bunun için Cloudflare Cron + Web Push + VAPID
-gerekir (Faz 5b).
+**Bu bölümdeki kısıt Faz 5b ile AŞILDI:** arka plan bildirimi artık var
+(Web Push + 10 dk cron, tarayıcı kapalıyken de çalışır). Uygulama içi toast
+hâlâ yalnızca uygulama açıkken çalışır; o, anlık geri bildirim içindir.
 
 **Bölge kutuları yaklaşıktır.** Türkiye kutusu (35.5–42.5N, 25.5–45E) Avrupa
 kutusunun içinde kaldığı için bir Türkiye depremi iki kurala da takılabilir.
@@ -341,8 +341,12 @@ TBT'nin **~%96'sı ölçüm artifaktıydı.** Tezde performans iddiası verilirk
 hangi ortamda ölçüldüğü mutlaka belirtilmeli. Notlar: `apps/web/tests/lighthouse-notes.mjs`
 
 **Ayrıca:** Lighthouse desktop preset `cpuSlowdownMultiplier=1` kullanıyor
-(CPU kısıtlaması yok). Yani 74 "gerçek donanım" performansı; mobil/3G senaryosu
-ölçülmedi. Mobil iddiası için ayrı ölçüm gerekir.
+(CPU kısıtlaması yok). Yani 74 "gerçek donanım" performansı.
+
+**Mobil ölçüm sonradan yapıldı** (CPU 4× + 1.6 Mbps): performans **100** oldu.
+Sebep: zayıf cihazda Cesium hiç indirilmiyor (aşağıdaki "Mobil performans"
+bölümü). İlk mobil ölçüm 56'ydı — o, 3D'nin her cihazda zorla yüklenmesinden
+kaynaklanıyordu.
 
 ### Düzeltilen erişilebilirlik hataları (91 → 100)
 
@@ -421,7 +425,7 @@ Push göndermek KV'ye **yazmaz** (push servisine HTTP gider). Yazma yalnızca
 - ~120 satır, 0 KB bağımlılık, Worker ortamına uygun
 - **Doğrulama:** testte şifrelenen mesaj **bağımsız** bir çözücüyle açılıyor
 
-### Testler: 51 → **71**
+### Testler: 35 → **51** (Worker)
 
 | Dosya | Test | Kapsam |
 |---|---|---|
@@ -532,18 +536,18 @@ boyamayla aynı (1.2 s), çünkü en büyük içerik 3D canvas değil, tablo.
 
 ---
 
-## 🎯 Kalan opsiyonel işler
+## 🎯 Kalan / yapılmayacak işler
 
-| # | İş | Süre | Not |
-|---|---|---|---|
-| 1 | Faz 5b: gerçek arka plan bildirimi | 4-6 saat | Cloudflare Cron + Web Push + VAPID; KV kotası riski |
-| 2 | Faz 4b: doğal dil sorgu (`/api/query`) | 1 saat | Serbest soruda halüsinasyon riski yüksek |
-| 3 | Cesium `Widgets` budaması | 30 dk | Küçük kazanç |
-| 4 | Gerçek Lighthouse turu | 20 dk | Elle çalıştırma gerekir (headless Chrome ile ölçülmedi) |
+| # | İş | Durum |
+|---|---|---|
+| — | Faz 5b: arka plan bildirimi | ✅ yapıldı (Web Push + 10 dk cron) |
+| — | Faz 4b: doğal dil sorgu | ❌ **bilinçli kapsam dışı** (`/api/query` → 410 + gerekçe) |
+| — | Cesium `Widgets` budaması | ✅ yapıldı (3.65 → 3.19 MB) |
+| — | Lighthouse turu | ✅ yapıldı (masaüstü 74, mobil 100) |
 
-> **Not:** Faz 4/6'da planlanan "Lighthouse turu" **tam olarak yapılmadı**.
-> Kontrast ve başlık hiyerarşisi elle ölçüldü; Lighthouse'un kendi skoru
-> (performans, best-practices, SEO) henüz alınmadı.
+**Kalan tek iş:** gerçek cihazda push bildiriminin teslimini doğrulamak.
+Bu, kod tarafında değil — tarayıcı izni ve gerçek push servisi gerektirir;
+bu geliştirme ortamında yapılamaz.
 
 ---
 
@@ -585,7 +589,7 @@ npm run dev
 **Test:**
 ```powershell
 cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
-npm test        # watchlist birim testleri (15 test, node --test)
+npm test        # watchlist (15) + cihaz tespiti (9) = 24 test, node --test
 ```
 
 **Build (yerel test için):**
@@ -620,7 +624,7 @@ npm run build
 | KV kota koruması | ✅ ~20.400 → ~1.400 anahtar |
 | Worker testleri | ✅ 35 test |
 | Cesium varlık budaması | ✅ 6.72 → **3.19 MB** (−%53) |
-| Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 71 test |
+| Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 51 Worker testi |
 | Mobil performans ("veri önce") | ✅ zayıf cihazda Cesium hiç inmiyor |
 
 ### ✅ Bitenler (devam)

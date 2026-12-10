@@ -82,10 +82,29 @@ Kontrol: `http://localhost:5173/api/health` şuna benzer bir yanıt dönmeli:
 ## Test
 
 ```bash
+# Arayüz: izleme listesi (15) + cihaz tespiti (9) + WCAG kontrast (13 çift)
 cd apps/web
-npm test      # izleme listesi mantığı (15 test) + WCAG kontrast denetimi (12 çift)
-npm run lint  # oxlint
+npm test
+npm run lint      # oxlint
+
+# API: 51 test (cache penceresi, brifing, radar, Web Push şifreleme, cron)
+cd workers/api
+npm test
 ```
+
+## Ölçülen kalite
+
+| Ölçüm | Sonuç |
+|---|---|
+| Lighthouse masaüstü | erişilebilirlik 100 · best practices 100 · SEO 100 · performans 74 |
+| Lighthouse mobil | erişilebilirlik 100 · best practices 100 · SEO 100 · **performans 100** |
+| Mobil LCP | **1,2 s** (zayıf cihazda 3D motor hiç indirilmez) |
+| WCAG kontrast | 13/13 çift AA (küçük metin eşiği 4,5:1) |
+| Cesium statik varlık | 6,72 → **3,19 MB** |
+
+> Performans ölçümü GPU'lu Chrome ile yapılmalı. `--use-angle=swiftshader`
+> (yazılımsal WebGL) TBT'yi ~26 kat şişirir — sitenin hatası değil, ölçüm
+> artefaktı. Ayrıntı: `apps/web/tests/lighthouse-notes.mjs`
 
 ## Yayın (deploy)
 
