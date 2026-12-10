@@ -716,6 +716,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 10 Ara 2026 | **Lighthouse:** a11y 91→**100**, BP 100, SEO 100, performans **74** (GPU). SwiftShader'ın TBT'yi 26× şişirdiği ölçüldü. Kontrast testi alfa kompozisyonu için düzeltildi |
 | 10 Ara 2026 | **KV kota koruması** (aylık cache penceresi), **35 Worker testi**, Cesium varlık budaması 6.72→3.65 MB |
 | 10 Ara 2026 | **Mobil Lighthouse:** a11y 100, perf 56 (LCP 8.4 s — Cesium mimari sınırı). **Tablo görünümü** eklendi (ekran okuyucu) |
+| 10 Ara 2026 | **Faz 5b:** gerçek arka plan bildirimi (Web Push RFC 8291/8292, 10 dk cron, 71 test) |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |

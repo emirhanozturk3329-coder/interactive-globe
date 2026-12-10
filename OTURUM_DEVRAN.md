@@ -9,8 +9,8 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Erişilebilir tablo görünümü + mobil select-name düzeltmesi
-**Sıradaki iş:** Opsiyonel — Faz 5b (arka plan bildirimi) veya mobil performans
+**Son commit:** Faz 5b — gerçek arka plan bildirimi (Web Push + cron)
+**Sıradaki iş:** Opsiyonel — mobil performans veya gerçek cihazda push testi
 
 ---
 
@@ -45,6 +45,7 @@
 | **İnternet kesintileri** | ✅ | Cloudflare Radar, son 30 gün, kırmızı/gri, **detay kartı var** |
 | **AI brifing** | ✅ | Workers AI (llama-3.3-70b), gerçek veriden 4 madde, TR/EN |
 | **İzleme listesi** | ✅ | Bölge + eşik kuralı, toast + masaüstü bildirimi, 15 birim testi |
+| **Arka plan bildirimi** | ✅ | Web Push + 10 dk cron, tarayıcı kapalıyken de çalışır |
 | **PWA** | ✅ | Kurulabilir (manifest + SW + ikonlar), /api önbelleklenmez |
 | **Erişilebilirlik** | ✅ | Lighthouse **100** (masaüstü + mobil), tablo görünümü, `:focus-visible` |
 | Piyasa paneli | ✅ | Frankfurter + CoinPaprika |
@@ -387,6 +388,63 @@ Harita görünümü varsayılan kalır; tercih localStorage'da saklanır.
 
 ---
 
+## ✅ TAMAMLANDI: Faz 5b — Gerçek arka plan bildirimi
+
+**10 Ara 2026 — canlıda.** Tarayıcı kapalıyken de bildirim gelir.
+
+### Mimari
+
+```
+Tarayıcı: izin → pushManager.subscribe → POST /api/push/subscribe
+                                              ↓ (KV'de abonelik + kurallar)
+Cloudflare Cron (*/10 dk) → USGS → kuralları değerlendir → Web Push gönder
+                                              ↓
+Service worker 'push' olayı → bildirim göster
+```
+
+### KV kota hesabı (ölçüldü — bu yüzden 10 dk seçildi)
+
+| Cron aralığı | Çalışma/gün | KV yazma | Kota |
+|---|---|---|---|
+| 1 dk | 1.440 | ~1.440 | ❌ **%144 (aşım)** |
+| 5 dk | 288 | ~288 | ⚠️ %29 |
+| **10 dk** | **144** | **~144** | ✅ **%14** |
+
+Push göndermek KV'ye **yazmaz** (push servisine HTTP gider). Yazma yalnızca
+"son kontrol zamanı" için. Deprem için 10 dk gecikme kabul edilebilir
+(USGS'in kendi gecikmesi de dakikalar mertebesinde).
+
+### Sıfır bağımlılık
+
+`web-push` paketi yerine `crypto.subtle` ile elle yazıldı:
+- RFC 8291 (Web Push şifreleme) + RFC 8188 (aes128gcm) + RFC 8292 (VAPID)
+- ~120 satır, 0 KB bağımlılık, Worker ortamına uygun
+- **Doğrulama:** testte şifrelenen mesaj **bağımsız** bir çözücüyle açılıyor
+
+### Testler: 51 → **71**
+
+| Dosya | Test | Kapsam |
+|---|---|---|
+| `push-crypto.test.mjs` | 6 | Şifreleme turu (bağımsız çözücü), RFC 8188 başlığı, VAPID ES256 JWT |
+| `push-cron.test.mjs` | 10 | Abone yokken çekmez, eşleşme → gönderim, 410 → temizlik, hata → durum ilerlemez, çoklu kural → tek push |
+
+### Güvenlik
+
+- `endpoint` yalnızca `https://` ve < 2000 karakter
+- `p256dh`/`auth` uzunluk doğrulaması, bölge adı `REGIONS`'ta olmalı, en fazla 10 kural
+- 404/410 dönen abonelik otomatik silinir
+
+### VAPID anahtarları
+
+`workers/api/scripts/gen-vapid.mjs` ile bir kez üretildi → `wrangler secret bulk`
+ile yüklendi. **Anahtarlar değiştirilirse tüm abonelikler geçersiz olur**
+(tarayıcılar eski public key ile abone olduğu için).
+
+> Ders: `wrangler secret put` PowerShell pipe'ı ile boş değer yükledi;
+> `secret bulk` + JSON dosyası güvenilir çalıştı.
+
+---
+
 ## 🎯 Kalan opsiyonel işler
 
 | # | İş | Süre | Not |
@@ -475,14 +533,15 @@ npm run build
 | KV kota koruması | ✅ ~20.400 → ~1.400 anahtar |
 | Worker testleri | ✅ 35 test |
 | Cesium varlık budaması | ✅ 6.72 → 3.65 MB |
+| Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 71 test |
 
 ### ❌ Sırada
 
 | # | İş | Süre | Not |
 |---|---|---|---|
-| **1** | Faz 5b: Gerçek arka plan bildirimi (Cron + Web Push) | 4-6 saat | KV kotası riski; 1. madde (kota koruması) yapıldı, artık daha güvenli |
-| **2** | Mobil performans: Cesium'u mobilde hafifletmek | 3-4 saat | Mimari sınır: LCP 8.4 s, 1.14 MB Cesium. 3D'den vazgeçmeden sınırlı |
-| **3** | Cesium `Widgets` klasörü budaması | 30 dk | Küçük kazanç (~0.5 MB, çoğu kullanılıyor) |
+| **1** | Mobil performans: Cesium'u mobilde hafifletmek | 3-4 saat | Mimari sınır: LCP 8.4 s, 1.14 MB Cesium. 3D'den vazgeçmeden sınırlı |
+| **2** | Cesium `Widgets` klasörü budaması | 30 dk | Küçük kazanç (~0.5 MB) |
+| **3** | Gerçek cihazda push testi | 30 dk | Bu ortamda yapılamadı (tarayıcı izni + push servisi gerekir) |
 
 ---
 
