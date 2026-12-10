@@ -151,6 +151,34 @@
       "asiaPacific": "Asia-Pacific"
     }
   },
+  "table": {
+    "title": "Data Table",
+    "intro": "The map's visual data is presented here as accessible tables. Every record can be reached with a screen reader or keyboard.",
+    "place": "Place",
+    "title_col": "Title",
+    "type": "Type",
+    "country": "Country",
+    "city": "City",
+    "temperature": "Temperature",
+    "wind": "Wind",
+    "actions": "Action",
+    "showOnMap": "Show on map",
+    "layerOff": "This layer is off — enable it in the left panel",
+    "quakeCaption": "Earthquakes: {{count}} records, showing {{shown}}",
+    "fireCaption": "Wildfires: {{count}} open events",
+    "outageCaption": "Internet outages: {{count}} records (last 30 days)",
+    "weatherCaption": "Weather: {{count}} cities",
+    "truncated": "Showing first {{shown}} of {{total}} records.",
+    "noFires": "No open fire events",
+    "noOutages": "No outage records in the last 30 days",
+    "noWeather": "No weather data",
+    "historyNote": "Showing data from the selected historical range."
+  },
+  "view": {
+    "label": "View",
+    "map": "Map",
+    "table": "Table"
+  },
   "outage": {
     "statusActive": "Ongoing",
     "statusEnded": "Ended",

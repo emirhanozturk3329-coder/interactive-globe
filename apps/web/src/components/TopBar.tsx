@@ -35,6 +35,8 @@ export function TopBar() {
   const { t, i18n } = useTranslation()
   const basemap = useAppStore((s) => s.basemap)
   const setBasemap = useAppStore((s) => s.setBasemap)
+  const view = useAppStore((s) => s.view)
+  const setView = useAppStore((s) => s.setView)
 
   const changeLang = (lng: Lang) => void i18n.changeLanguage(lng)
 
@@ -65,11 +67,40 @@ export function TopBar() {
       <div className="ml-auto flex items-center gap-3">
         <ApiStatus />
 
-        <label className="flex items-center gap-1.5 text-[11px] text-text-dim">
+        {/* Harita ↔ tablo geçişi. Tablo görünümü ekran okuyucu/klavye içindir. */}
+        <div
+          role="group"
+          aria-label={t('view.label')}
+          className="flex overflow-hidden rounded border border-border"
+        >
+          {(['map', 'table'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setView(mode)}
+              aria-pressed={view === mode}
+              className={`min-h-6 px-2 py-1 text-[10px] uppercase tracking-wide transition-colors ${
+                view === mode
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-text-dim hover:text-text'
+              }`}
+            >
+              {t(`view.${mode}`)}
+            </button>
+          ))}
+        </div>
+
+        <label
+          htmlFor="basemap-select"
+          className="flex items-center gap-1.5 text-[11px] text-text-dim"
+        >
           <span className="hidden sm:inline">{t('basemap.label')}</span>
           <select
+            id="basemap-select"
             value={basemap}
             onChange={(e) => setBasemap(e.target.value as BasemapId)}
+            // Ekran okuyucuda etiket metni gizli olsa da okunsun (mobilde span gizleniyor).
+            aria-label={t('basemap.label')}
             className="rounded border border-border bg-surface-2 px-1.5 py-1 text-[11px] text-text outline-none focus:border-accent-dim"
           >
             <option value="satellite">{t('basemap.satellite')}</option>

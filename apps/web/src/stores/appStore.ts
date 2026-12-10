@@ -5,6 +5,15 @@ import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
 
 export type BasemapId = 'street' | 'satellite' | 'dark'
 
+/**
+ * Veri görünümü.
+ * - `map`   : 3D Cesium haritası (varsayılan)
+ * - `table` : Erişilebilir tablo görünümü — Cesium canvas'ı ekran okuyucu ve
+ *             klavye için görünmez olduğundan veriler burada HTML tablolarıyla
+ *             sunulur.
+ */
+export type ViewMode = 'map' | 'table'
+
 export type LayerId = 'earthquakes' | 'satellites' | 'flights' | 'fires' | 'weather' | 'outages'
 
 /**
@@ -59,6 +68,7 @@ export type SelectedQuake = Earthquake | null
 
 export type AppState = {
   basemap: BasemapId
+  view: ViewMode
   layers: Record<LayerId, boolean>
   timeWindow: TimeWindow
   ui: { leftPanel: boolean; rightPanel: boolean }
@@ -67,6 +77,8 @@ export type AppState = {
   selectedOutage: OutageEvent | null
 
   setBasemap: (basemap: BasemapId) => void
+  setView: (view: ViewMode) => void
+  toggleView: () => void
   toggleLayer: (layer: LayerId) => void
   setTimeWindow: (window: Partial<TimeWindow>) => void
   /** Geçmişte bir ana git (canlı moddan çıkar). */
@@ -86,6 +98,7 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       // Varsayilan: sokak (OSM). Uydu (Esri) karolari daha agir; kullanici isterse secer.
       basemap: 'street',
+      view: 'map',
       layers: {
         earthquakes: true,
         satellites: true,
@@ -101,6 +114,8 @@ export const useAppStore = create<AppState>()(
       selectedOutage: null,
 
       setBasemap: (basemap) => set({ basemap }),
+      setView: (view) => set({ view }),
+      toggleView: () => set((state) => ({ view: state.view === 'map' ? 'table' : 'map' })),
       toggleLayer: (layer) =>
         set((state) => ({ layers: { ...state.layers, [layer]: !state.layers[layer] } })),
       setTimeWindow: (window) =>
@@ -134,7 +149,7 @@ export const useAppStore = create<AppState>()(
     {
       name: 'globe.state',
       // Yalnızca kalıcı olması gereken alanlar saklanır; pencere ve seçim her açılışta sıfırlanır.
-      partialize: (state) => ({ basemap: state.basemap, layers: state.layers }),
+      partialize: (state) => ({ basemap: state.basemap, view: state.view, layers: state.layers }),
     },
   ),
 )

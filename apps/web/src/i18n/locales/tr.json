@@ -151,6 +151,33 @@
       "asiaPacific": "Asya-Pasifik"
     }
   },
+  "table": {
+    "title": "Veri Tablosu",
+    "intro": "Haritanın görsel verisi burada erişilebilir tablolara dönüştürülür. Ekran okuyucu ve klavye ile tüm kayıtlara ulaşabilirsiniz.",
+    "place": "Yer",
+    "type": "Tür",
+    "country": "Ülke",
+    "city": "Şehir",
+    "temperature": "Sıcaklık",
+    "wind": "Rüzgar",
+    "actions": "İşlem",
+    "showOnMap": "Haritada göster",
+    "layerOff": "Bu katman kapalı — sol panelden açın",
+    "quakeCaption": "Depremler: {{count}} kayıt, {{shown}} tanesi gösteriliyor",
+    "fireCaption": "Yangınlar: {{count}} açık olay",
+    "outageCaption": "İnternet kesintileri: {{count}} kayıt (son 30 gün)",
+    "weatherCaption": "Hava durumu: {{count}} şehir",
+    "truncated": "{{total}} kayıttan ilk {{shown}} tanesi gösteriliyor.",
+    "noFires": "Açık yangın olayı yok",
+    "noOutages": "Son 30 günde kesinti kaydı yok",
+    "noWeather": "Hava durumu verisi yok",
+    "historyNote": "Geçmiş aralıktaki veriler gösteriliyor."
+  },
+  "view": {
+    "label": "Görünüm",
+    "map": "Harita",
+    "table": "Tablo"
+  },
   "outage": {
     "statusActive": "Devam ediyor",
     "statusEnded": "Sonlandı",
