@@ -9,7 +9,7 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Faz 5b — gerçek arka plan bildirimi (Web Push + cron)
+**Son commit:** Cesium varlık budaması ikinci tur (3.19 MB)
 **Sıradaki iş:** Opsiyonel — mobil performans veya gerçek cihazda push testi
 
 ---
@@ -445,6 +445,34 @@ ile yüklendi. **Anahtarlar değiştirilirse tüm abonelikler geçersiz olur**
 
 ---
 
+## ✅ TAMAMLANDI: Cesium varlık budaması (ikinci tur)
+
+**10 Ara 2026.** Toplam: **6.72 MB → 3.19 MB (−%53)**.
+
+| Tur | Kaldırılan | Boyut |
+|---|---|---|
+| 1 | `approximateTerrainHeights.json`, `IAU2006_XYS`, `ThirdParty` | 6.72 → 3.65 MB |
+| 2 | `Widgets/Images` (427 KB) + 18 kapalı widget klasörü (~33 KB) | 3.65 → **3.19 MB** |
+
+**Neden güvenli:**
+- `Widgets/Images` = BaseLayerPicker'ın sağlayıcı logo görselleri. BaseLayerPicker
+  **kapalı** (`baseLayerPicker: false`). Üstelik `widgets.css` yalnızca gömülü
+  `data:` URI kullanıyor — bu klasöre **hiç referans yok** (doğrulandı).
+- 18 widget klasörü: hepsi `Viewer`'da kapatılmış (Geocoder, InfoBox, Timeline…).
+- **`Widgets/*.css` KORUNDU** — `widgets.css` GlobeView CSS'ine giriyor, harita
+  görünümü ona bağlı.
+
+**Doğrulama (gerçek tarayıcı, CDP ağ izleme):**
+- `viewer: true`, canvas **918×656**, **10 karo çizildi**
+- **0 başarısız istek**, **0 konsol hatası**
+- Canlıda: silinen dosyalar 404, kalanlar (widgets.css, Textures, Workers) 200
+
+> **Dürüst not:** Bu budama tarayıcıya inen baytı **değiştirmez** (bu dosyalar
+> zaten hiç yüklenmiyordu). Kazanç deploy/barındırma tarafında: daha az dosya,
+> daha hızlı yayın, daha temiz artefakt.
+
+---
+
 ## 🎯 Kalan opsiyonel işler
 
 | # | İş | Süre | Not |
@@ -532,7 +560,7 @@ npm run build
 | Faz 4b: Doğal dil sorgu | ✅ kapsam dışı (410 + gerekçe) |
 | KV kota koruması | ✅ ~20.400 → ~1.400 anahtar |
 | Worker testleri | ✅ 35 test |
-| Cesium varlık budaması | ✅ 6.72 → 3.65 MB |
+| Cesium varlık budaması | ✅ 6.72 → **3.19 MB** (−%53) |
 | Faz 5b: Arka plan bildirimi | ✅ Web Push + 10 dk cron, 71 test |
 
 ### ❌ Sırada
@@ -540,8 +568,7 @@ npm run build
 | # | İş | Süre | Not |
 |---|---|---|---|
 | **1** | Mobil performans: Cesium'u mobilde hafifletmek | 3-4 saat | Mimari sınır: LCP 8.4 s, 1.14 MB Cesium. 3D'den vazgeçmeden sınırlı |
-| **2** | Cesium `Widgets` klasörü budaması | 30 dk | Küçük kazanç (~0.5 MB) |
-| **3** | Gerçek cihazda push testi | 30 dk | Bu ortamda yapılamadı (tarayıcı izni + push servisi gerekir) |
+| **2** | Gerçek cihazda push testi | 30 dk | Bu ortamda yapılamadı (tarayıcı izni + push servisi gerekir) |
 
 ---
 
