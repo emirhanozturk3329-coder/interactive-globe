@@ -17,7 +17,7 @@
 | **Durum** | Yayında (canlı) — tüm planlı fazlar (0–6) tamam |
 | **Kod satırı** | 6.935 satır TypeScript/TSX |
 | **İzlenen dosya** | 109 (git) |
-| **Commit sayısı** | 60 |
+| **Commit sayısı** | 63 |
 | **Aylık maliyet** | **0 TL** (tamamı ücretsiz planlar) |
 | **Diller** | Türkçe + İngilizce (arayüzde canlı geçiş) |
 

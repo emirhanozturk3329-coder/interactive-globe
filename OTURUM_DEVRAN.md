@@ -1,8 +1,9 @@
-# OTURUM DEVRANI — 11 Aralık 2026
+# OTURUM DEVRANI — 11 Aralık 2026 (gece)
 
-> **Yeni oturumda ilk okunacak dosya budur.**
-> Tam teknik kayıt: `PROJE_DOKUMANI.md` (18 bölüm).
-> Bu dosya hızlı bağlam içindir: durum, kararlar, tuzaklar, sıradaki iş.
+> **Yeni oturumda okunacak İLK dosya budur.** Sıfır bağlamla açılan bir oturumun
+> ihtiyaç duyduğu her şey burada. Daha derin teknik kayıt: `PROJE_DOKUMANI.md` (18 bölüm).
+>
+| **Son commit:** `eb1c902` · **63 commit** · **6.935 satır TS/TSX** · **65 kaynak dosya** · **13 rota** |
 
 ---
 
@@ -12,12 +13,15 @@
 (deprem, uydu, yangın, hava, internet kesintisi, piyasa, haber) + AI brifing +
 izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 
-**Durum:** Canlıda, çalışıyor. **Tüm planlı fazlar (0–6) bitti.**
-**Maliyet: 0 TL.** API sürümü `0.6.0`.
+**Durum:** Canlıda, çalışıyor. **Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.** API `0.6.0`.
 
-**Sıradaki iş:** Kod tarafında **yok**. Kalan:
-1. **Tez metni** — iskelet hazır (`TEZ.md`), yazım kullanıcı onayı bekliyor
+**Sıradaki iş:** **Kod tarafında zorunlu iş yok** (platform tamam ve canlı).
+Kalan işler:
+1. **Tez metni yazımı** — iskelet hazır (`TEZ.md`), yazım **kullanıcı "başla" diyene kadar başlamaz**
 2. Gerçek cihazda push bildirimi testi (kullanıcı yapar)
+
+> İsteğe bağlı kod işleri (kimse istemedi, sadece kayıtlı): uçuş katmanını açmak
+> (`FLIGHTS_ENABLED`), Lighthouse figürünü tazelemek. Bunlar **talep olmadan yapılmaz**.
 
 ---
 
@@ -28,12 +32,26 @@ izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 | **Site** | https://emirhanozturk3329-coder.github.io/interactive-globe/ |
 | **API** | https://globe-api.globe-api.workers.dev |
 | Repo | https://github.com/emirhanozturk3329-coder/interactive-globe |
-| Yerel | `C:\Users\Emirhan\Desktop\interactive-globe` |
+| **Yerel** | `C:\Users\Emirhan\Desktop\interactive-globe` |
 
 **GitHub:** `emirhanozturk3329-coder` · **Cloudflare:** `emirhanozturk3329@gmail.com`
 **KV namespace id:** `1aac1d70d4b043fea695d1005d3d316e`
 
-> **KULLANICI TERCİHİ:** Her işlemden sonra site linki verilir.
+---
+
+## 🙋 KULLANICI ÇALIŞMA TARZI — bunlara uyulur
+
+| Kural | Ayrıntı |
+|---|---|
+| **Site linki** | Her işlemden sonra site linki verilir |
+| **Kod değişikliğinden önce sor** | Arayüz/kod isteği gelirse önce plan + onay, sonra uygula |
+| **Tez yazımı** | Metin yazımı **açık "başla" komutu olmadan başlamaz** |
+| **Uydurma metrik yok** | Ölçülmemiş hiçbir sayı yazılmaz (FPS, GPU %, mm²). Ölçüm dalgalıysa **aralık** verilir |
+| **Türkçe** | Arayüz TR varsayılan; tez Türkçe. Kullanıcıya Türkçe yanıt |
+| **Sadelik** | İstenmeyen özellik/soyutlama eklenmez; gereksiz refactor yapılmaz |
+
+> Bu proje **PCB_Projem ile karıştırılmamalı** — o ayrı depo (YOLO eğitimi).
+> Yoruma açık bir istek gelirse kod yazmadan önce sorulur.
 
 ---
 
@@ -58,36 +76,37 @@ izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 
 | Özellik | Sebep |
 |---|---|
-| **Uçuşlar** | OpenSky/adsb.fi/adsb.lol/airplanes.live **hepsi** Cloudflare'den engelli. Kod hazır, `FLIGHTS_ENABLED = true` ile açılır |
+| **Uçuşlar** | OpenSky/adsb.fi/adsb.lol/airplanes.live **hepsi** Cloudflare'den engelli. Kod hazır: `workers/api/src/index.ts:526` → `const FLIGHTS_ENABLED = false` → `true` yapılır |
 | **`/api/query`** | Serbest soruda uydurma riski → **410 + gerekçe** döner (kapsam dışı) |
-| **Google Earth görüntüsü** | ToS ihlali olurdu (ücretli Maps Platform + Maxar lisansı gerekir) |
+| **Google Earth görüntüsü** | ToS ihlali olurdu (ücretli Maps Platform + Maxar lisansı) |
 
 ---
 
 ## 📊 ÖLÇÜLEN KALİTE (iddia değil, ölçüm)
 
-### Lighthouse
+### Lighthouse — 11 Aralık, GPU'lu Chrome, canlı site
 
 | Kategori | Masaüstü | **Mobil** |
 |---|---|---|
-| Performans | 68–85 (varyans) | **100** |
+| Performans | **68–85 (varyans)** | **100** |
 | Erişilebilirlik | 100 | **100** |
 | Best practices | 100 | **100** |
 | SEO | 100 | **100** |
 
-Mobil: FCP 1.0 s · **LCP 1.0 s** · TBT 0 ms · CLS 0
-Masaüstü: FCP 0.5 s · LCP 2.1 s · TBT 250–430 ms · CLS 0.016
+Mobil: FCP 1,0 s · **LCP 1,0 s** · TBT 0 ms · CLS 0
+Masaüstü: FCP 0,5 s · LCP 2,1 s · TBT 250–430 ms · CLS 0,016
 
-> Masaüstü perf ölçümden ölçüme 68/78/85 çıkıyor (Cesium chunk ayrıştırma).
-> Tezde **aralık** verilmeli, tek sayı iddia edilmemeli.
+> **Masaüstü perf tek sayı değildir:** art arda 68 / 78 / 85 ölçüldü
+> (Cesium 4,2 MB chunk ayrıştırma, main-thread 2,2 s → CPU'ya duyarlı).
+> Tezde **aralık** yazılır. Görseller: `figs/fig-10/11-lighthouse-*.png`
 
-> **Neden mobil masaüstünden yüksek:** Zayıf cihazda Cesium (1.14 MB gzip)
-> **hiç indirilmiyor**; veri tablosu açılıyor. 3D tek dokunuş uzakta (HARİTA).
+> **Neden mobil masaüstünden yüksek:** Zayıf cihazda Cesium (1,14 MB gzip)
+> **hiç indirilmiyor**; veri tablosu açılıyor. 3D tek dokunuş uzakta (HARİTA düğmesi).
 
-### Testler — 75 toplam
+### Testler — 75 toplam (+13 kontrast çifti)
 
 ```powershell
-cd workers/api; npm test    # 51 test
+cd workers/api; npm test    # 51 test   (+ npm run typecheck VAR)
 cd apps/web;   npm test     # 24 test + 13 kontrast çifti
 ```
 
@@ -104,8 +123,44 @@ cd apps/web;   npm test     # 24 test + 13 kontrast çifti
 
 ### Varlık boyutu
 
-**Cesium statik: 6,72 MB → 4,91 MB (−%27)**
-`apps/web/scripts/copy-cesium.mjs` içindeki `EXCLUDE` listesi (kalıcı).
+**Cesium statik: 6,72 MB → 4,91 MB (−%27)** — `apps/web/scripts/copy-cesium.mjs` içindeki `EXCLUDE`.
+
+> ⚠️ **`Assets/IAU2006_XYS` EXCLUDE listesine GERİ EKLENMEZ** (28 dosya, 1,76 MB).
+> (`EXCLUDE` = kopyalanmayacaklar listesi; şu an **listeden çıkarılmış** durumda,
+> yani dosyalar kopyalanıyor.) Budandığında Cesium çalışma anında
+> `IAU2006_XYS_18.json` istiyor → 404 → konsol hatası → Lighthouse best-practices 96.
+> Dosyada bu uyarı yorumla yazılı.
+
+### Build çıktısı (11 Aralık)
+
+| Dosya | Ham | gzip |
+|---|---|---|
+| `index-*.js` (iskelet) | 378 KB | **116 KB** |
+| `GlobeView-*.js` (Cesium) | 4228 KB | 1137 KB |
+| `index-*.css` | 28 KB | 6 KB |
+| `cesiumStatic/` | 4,91 MB | — |
+| `.map` dosyaları | 18,8 MB | (yalnızca DevTools açıkken iner) |
+
+---
+
+## 📄 TEZ DURUMU — en önemli devir kalemi
+
+| Dosya | İçerik | Durum |
+|---|---|---|
+| **`TEZ.md`** | 6 ana bölüm + ön bölümler; **42 alt başlık**, **11 şekil + 9 tablo** dizini, **23 `[[...]]` alanı**. Madde notları doğrulanmış kaynaklardan; **paragraf metni YOK** | İskelet hazır |
+| **`TEZ.docx`** | Aynı içerik, tez biçimi: TNR 12, 1,5 satır, A4, sol 3 cm. **244 paragraf, 2 gerçek tablo** (şekil/tablo *dizinleri* henüz Word tablosu değil, madde listesi) | Üretildi |
+| **`tools/md2docx.py`** | Markdown → docx (python-docx). `**kalın**` + `` `kod` `` iç içe destekli | Çalışıyor |
+| **`figs/`** | **11 şekil**: 10 PNG (canlı siteden) + `fig-01-mimari.md` şeması + `README.md` (kaynak/tarih/yeniden üretim) | Tam |
+
+**Tez yapısı (kullanıcı kararı: standart bitirme tezi, tam kapsam ~35–45 sayfa):**
+Özet → Abstract → İçindekiler → Giriş → Kuramsal/İlgili Çalışmalar → Yöntem →
+Gerçekleme → Bulgular/Tartışma → Sonuç → Kaynaklar → Ekler
+
+**Yazım komutu geldiğinde izlenecek yol:**
+1. `TEZ.md`'yi bölüm bölüm doldur, **her bölüm sonunda durup kullanıcıya göster**
+2. Bitince `python tools/md2docx.py TEZ.md TEZ.docx`
+3. `[[...]]` ile işaretli alanlar kullanıcı girdisi bekliyor: üniversite, danışman, öğrenci no, **kaynakça**
+4. Kaynakça henüz toplanmadı — literatür eklenmesi gerekir (CesiumJS, Workers/KV/AI, RFC 8291/8188/8292, WCAG 2.1)
 
 ---
 
@@ -114,27 +169,32 @@ cd apps/web;   npm test     # 24 test + 13 kontrast çifti
 ```
 apps/web/src/
   components/
-    GlobeView.tsx        Cesium viewer, katmanlar, tıklama, uçuş, atıf
+    GlobeView.tsx        Cesium viewer, katmanlar, tıklama, uçuş, atıf (EN BÜYÜK)
     TopBar.tsx           dil, altlık, HARİTA/TABLO, PANEL düğmeleri
     TablePanel.tsx       erişilebilir tablo görünümü
     TimelineBar.tsx      zaman çubuğu (1970→bugün)
-    panels/              LeftPanel (katmanlar), RightPanel (brifing/izleme/piyasa/haber)
+    QuakeDetailCard / FireDetailCard / OutageDetailCard / WatchlistAlerts
+    panels/              LeftPanel, EarthquakeSummary, RightPanel,
+                         BriefingPanel, WatchlistPanel, PushSettings,
+                         FinancePanel, NewsPanel
   layers/                earthquakes, fires, outages, satellites, weather, flights
   lib/
     camera.ts            kamera köprüsü (Cesium import ETMEZ) + pendingFly
     markers.ts           canvas dairesel işaretçi üreteci
-    device.ts            zayıf cihaz tespiti (saf)
-    watchlist.ts         kural mantığı (saf, test edilebilir)
+    device.ts            zayıf cihaz tespiti (saf, testli)
+    watchlist.ts         kural mantığı (saf, testli)
     push-client.ts       Web Push abonelik
     pwa.ts               service worker kaydı (yalnız production)
+    time.ts              göreli zaman biçimleme
   stores/
-    appStore.ts          basemap, view, layers, timeWindow, seçimler + BASEMAP_ATTRIBUTION
+    appStore.ts          basemap, view, layers, timeWindow, seçim + BASEMAP_ATTRIBUTION
     watchlistStore.ts    kurallar + seen (zustand persist)
   services/api.ts        tüm API tipleri ve çağrıları
 
 workers/api/src/
-  index.ts               rotalar + scheduled() cron handler + OUT_OF_SCOPE
-  cache.ts               KV önbellek (ctx.waitUntil ile yazma)
+  index.ts               13 rota + scheduled() cron + OUT_OF_SCOPE (410)
+  cache.ts               KV önbellek (ctx.waitUntil ile yazma, bozuk kayıt kurtarma)
+  http.ts                JSON zarfı + CORS
   lib/
     cache-window.ts      KV kota koruması (aylık pencere)
     push.ts              RFC 8291/8188/8292 — SIFIR bağımlılık
@@ -142,18 +202,20 @@ workers/api/src/
     push-cron.ts         cron mantığı (fetcher DIŞARIDAN enjekte)
     watch-rules.ts       bölge/eşik eşleştirme
     outage-country.ts    Radar ülke kodu (ASN yedeği)
-  providers/             usgs, celestrak, finance, news, fires, weather, radar, briefing, flights
+  providers/             usgs, celestrak, finance, news, fires, weather,
+                         radar, briefing, flights
+
+kök: TEZ.md, TEZ.docx, tools/md2docx.py, figs/, PROJE_DOKUMANI.md,
+     PLAN.md (tarihsel), DEPLOY.md, README.md, LICENSE (MIT)
 ```
 
 ---
 
-## ⚠️ ÖĞRENİLEN TUZAKLAR — bunları tekrar yaşamayın
+## ⚠️ ÖĞRENİLEN TUZAKLAR — tekrar yaşamayın
 
 ### 1. Lighthouse'u SwiftShader ile ÇALIŞTIRMAYIN
-
-`--use-angle=swiftshader` (yazılımsal WebGL) TBT'yi **9.590 ms** yapıyor;
-GPU'lu Chrome'da aynı sayfa **360 ms**. Site hatası değil, **ölçüm artefaktı**.
-Ayrıca CPU'yu aşırı yoruyor (kullanıcı bilgisayarı ısınıyor).
+`--use-angle=swiftshader` TBT'yi **9.590 ms** yapıyor; GPU'lu Chrome'da **250–430 ms**.
+Site hatası değil, **ölçüm artefaktı**. CPU'yu da aşırı yorar.
 
 ```powershell
 $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -161,43 +223,61 @@ npx lighthouse <url> --preset=desktop --chrome-flags="--headless=new --no-sandbo
 ```
 
 ### 2. `requestRenderMode: true` iken `camera.flyTo` İLERLEMEZ
-
 Ölçüm: rr=true → kamera yerinde; rr=false → hedefe gidiyor.
 `GlobeView.tsx`'te uçuş boyunca kapatılıp bitince geri açılıyor.
 
 ### 3. Sahne ilk karesini çizmeden `flyTo` → uçuş dakikalarca sürer
-
 1,2 sn'lik uçuş 30 sn+ sürüyor. Çözüm: ilk render bekle, varmadıysa `setView`.
 
 ### 4. Gizli panel `-translate-x-full` ile DÜZENDEN ÇIKMAZ
-
 CSS transform yalnızca görsel; flex'te yer kaplamaya devam eder.
 Bu yüzden `-ml-52` / `-mr-64` kullanılıyor. **Yoksa canvas 40 px kalır ve
-Cesium hiç render etmez** (bu, "Haritada göster çalışmıyor" hatasının gerçek
-sebebiydi).
+Cesium hiç render etmez** ("Haritada göster çalışmıyor" hatasının gerçek sebebi).
 
 ### 5. Cesium kredi metnini kendi döngüsünde TEMİZLER
-
 `creditContainer.textContent` boşalıyor → DOM'dan okumak imkânsız.
 Çözüm: `BASEMAP_ATTRIBUTION` sabiti (appStore.ts). Atıf **yasal zorunluluk**
 (Sentinel-2 = CC BY-NC-SA 4.0).
 
 ### 6. `wrangler secret put` PowerShell pipe'ı ile BOŞ değer yükleyebilir
-
 Kullan: `npx wrangler secret bulk <json-dosyasi>`.
 
 ### 7. `vite preview` bu projede SPA fallback yüzünden siyah ekran verir
-
-Doğrulama için `npm run dev` kullan veya kendi statik sunucunu yaz.
-**Bu bilinen bir sorun, budama/proje hatası değil.**
+Doğrulama için `npm run dev` kullan. **Bilinen sorun, proje hatası değil.**
 
 ### 8. `cmd /c "set VAR=x && ..."` KULLANMA
-
 cmd boşluğu değere katar, `CESIUM_BASE_URL` bozulur. PowerShell `$env:` kullan.
+
+### 9. `apps/web`'de `npm run typecheck` YOK
+Komut `Missing script` hatası verir. Tip kontrolü **`npm run build`** içindeki
+`node scripts/copy-cesium.mjs && tsc -b && vite build` zincirinde yapılır.
+`workers/api`'de ise **var** (`npm run typecheck`).
+
+### 10. Cesium `EXCLUDE`'ya dosya eklerken konsoldan doğrula
+"Bu dosyayı kullanmıyoruz" gerekçesi yetmez — Cesium çalışma anında isteyebilir.
+IAU2006_XYS budaması aylarca sessiz **404** üretti ve Lighthouse BP'yi 96'ya düşürdü.
+Doğrulama: canlı sitede DevTools konsolunda 4xx var mı + Lighthouse `errors-in-console`.
+
+### 11. Puppeteer ekran görüntüsünde viewport'u sayfa yüklenmeden ayarla
+`setViewport` geç kalırsa `innerWidth` masaüstü kalır ve zayıf-cihaz tespiti
+yanlış sonuç verir (mobilde harita açılır sanılır). **Doğrulama:** `canvas: false`
+ve `Tablo` düğmesi `aria-pressed="true"` olmalı.
 
 ---
 
 ## 🛠️ ÇALIŞTIRMA
+
+### Ortam (bu makinede doğrulandı)
+
+| Araç | Sürüm / not |
+|---|---|
+| Node.js | **v26.13.0** |
+| npm | **11.20.0** |
+| Chrome | `C:\Program Files\Google\Chrome\Application\chrome.exe` |
+| Python | 3.13 · **`python-docx` kurulu** (TEZ.docx üretimi için) |
+| pandoc | **YOK** (kullanılmıyor, gerekmiyor) |
+
+### Geliştirme (iki terminal)
 
 ```powershell
 # Terminal 1 — API (port 8787)
@@ -209,7 +289,7 @@ cd C:\Users\Emirhan\Desktop\interactive-globe\apps\web
 npm run dev
 ```
 
-**Yerel API için `.dev.vars` gerekir** (gitignore'da):
+**Yerel API için `workers/api/.dev.vars` gerekir** (gitignore'da: `.dev.vars`, `.dev.vars.*`):
 ```
 CLOUDFLARE_RADAR_TOKEN=...   # yoksa kesinti katmanı 503, diğerleri çalışır
 VAPID_PUBLIC_KEY=...          # yoksa arka plan bildirimi 503
@@ -218,20 +298,48 @@ VAPID_SUBJECT=mailto:...
 ```
 AI brifingi anahtar istemez (`wrangler.toml` içindeki `[ai]` binding).
 
-**Build:**
+### Build + doğrulama
+
 ```powershell
 cd apps/web
 $env:VITE_BASE_PATH = "/interactive-globe/"
-$env:VITE_API_BASE = "https://globe-api.globe-api.workers.dev"
-npm run build
+$env:VITE_API_BASE  = "https://globe-api.globe-api.workers.dev"
+npm run build          # copy-cesium + tsc -b + vite build (tip kontrolü BURADA)
+npm test               # 24 test + 13 kontrast
 ```
 
-**Yayın:**
-- Arayüz: `git push` → GitHub Actions (~30-40 sn)
+```powershell
+cd workers/api
+npm run typecheck      # BURADA var
+npm test               # 51 test
+```
+
+### Yayın
+
+- Arayüz: `git push` → GitHub Actions (~30-40 sn), sonra canlıda doğrula
 - API: `cd workers/api; npx wrangler deploy` (~10 sn)
 
-> **Kural:** Deploy'dan önce `npm run typecheck` **exit kodunu** kontrol et.
-> Bir kez bozuk kod canlıya gitti (typecheck 0 olmayınca deploy yine çalışıyor).
+> **Kural:** Deploy sonrası **canlıda** doğrula. Commit'in push edildiğini
+> varsayma — `git status --branch` + canlı istek ile teyit et.
+
+### Figürleri yeniden üretmek
+
+Şekiller canlı siteden Puppeteer ile alındı. Script'ler geçici klasörde tutuldu
+(`%TEMP%\opencode\shots\`), repoda **yok**. Yeniden üretmek için:
+
+```powershell
+# 1) puppeteer-core kur (Chrome zaten kurulu, tam Chromium indirmeye gerek yok)
+$dir = "$env:TEMP\opencode\shots"; New-Item -ItemType Directory -Force $dir | Out-Null
+Set-Content "$dir\package.json" '{"name":"shots","private":true,"type":"module"}'
+npm --prefix $dir install puppeteer-core
+
+# 2) Hedef: 1600x1000 masaüstü · 390x844 mobil (viewport SAYFA YÜKLENMEDEN ayarlanır)
+#    Chrome yolu: C:\Program Files\Google\Chrome\Application\chrome.exe
+# 3) Çıktı: figs/fig-XX-ad.png  (isimlendirme figs/README.md'deki tabloya uyar)
+```
+
+> Lighthouse figürleri: raporu HTML olarak üret (`--output=html`), tarayıcıda aç,
+> **konfeti animasyonunu durdur** (yoksa mobil figür bozuk çıkar), skor bölümünü kırp.
 
 ---
 
@@ -239,25 +347,27 @@ npm run build
 
 | # | Not |
 |---|---|
-| 1 | **İlk yükleme masaüstünde ~30 sn** — Cesium 1.14 MB gzip. Mobilde bu yük yok (tablo). |
+| 1 | **Cesium indirilirken küre hazır olana ~30 sn** (masaüstü, soğuk önbellek) — Cesium chunk 1,14 MB gzip. Lighthouse LCP bundan farklı ölçer: iskelet 0,5 s'de görünür, küre sonradan gelir. Mobilde bu bekleme yok (tablo açılır). |
 | 2 | **TLE ilk isteği 60-70 sn** — CelesTrak timeout + yedek zinciri. Sonrakiler cache. |
 | 3 | **Tiangong aralıklı** — CelesTrak 522 döndüğünde yok. ISS'in yedeği var, Tiangong'un yok. |
 | 4 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. |
 | 5 | **Radar verisi seyrek** — 30 günde ~10 olay. Katman açıkken boş görünmesi normal. |
-| 6 | KV ücretsiz planı günde 1.000 yazma. Cron 10 dk = ~144 yazma (%14). **5 dk yapmayın (%)** |
+| 6 | KV ücretsiz planı günde 1.000 yazma. Cron 10 dk = ~144 yazma (%14). **5 dk yapmayın** |
 | 7 | Sentinel-2 mozaiği **z13'te bitiyor** — yakınlaşınca Esri'ye geçin. |
-| 8 | `apps/web/README.md` silindi (Vite şablonuydu) — doğru. |
+| 8 | Brifing ilk istekte **502** dönebilir (Workers AI cold start); React Query yeniden dener, panel hata durumunu doğru gösterir |
+| 9 | Masaüstü Lighthouse perf **ölçümden ölçüme 68–85** — tekrar edilebilir değil |
 
 ---
 
 ## 🎯 SIRADAKİ İŞLER
 
-| # | İş | Süre | Not |
-|---|---|---|---|
-| **1** | **Tez metni yazımı** | — | **İskelet hazır: `TEZ.md`** (6 bölüm, 44 alt başlık). Kullanıcı "başla" dediğinde bölüm bölüm doldurulur. Sonra `python tools/md2docx.py` ile `TEZ.docx` üretilir |
-| **2** | Gerçek cihazda push testi | 30 dk | Kullanıcı yapar: sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver |
-| 3 | `TEZ.md` içindeki `[[...]]` alanları | — | Üniversite, danışman, öğrenci no, kaynakça |
-| 4 | Uçuş katmanı | — | Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
+| # | İş | Not |
+|---|---|---|
+| **1** | **Tez metni yazımı** | İskelet `TEZ.md`'de hazır. **Kullanıcı "başla" diyene kadar başlama.** Bölüm bölüm yaz, her bölümde dur |
+| **2** | `TEZ.md` içindeki `[[...]]` alanları | Üniversite, danışman, öğrenci no, **kaynakça** |
+| 3 | Gerçek cihazda push testi | Kullanıcı yapar: sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver |
+| 4 | Lighthouse figürünü tazele | Rapor `figs/fig-10/11`; perf dalgalı olduğu için tezde aralık kullan |
+| 5 | Uçuş katmanı | Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
 
 ---
 
@@ -265,18 +375,17 @@ npm run build
 
 | İş | Sonuç |
 |---|---|
-| **Doküman senkronu** | Künye 31→**60 commit**, 3.672→**6.935 satır**; faz 3–6 "⏳"→✅; API tablosuna 4 push rotası; §5 dosya haritası gerçek 65 dosya; `PLAN.md` tarihsel kayda dönüştürüldü |
-| **`TEZ.md` iskeleti** | 6 bölüm, 44 alt başlık, 11 şekil + 9 tablo dizini. Metin yazılmadı, doğrulanmış madde notları |
-| **`tools/md2docx.py`** | Markdown→docx, python-docx, TNR 12 / 1,5 satır / A4 / tez kenar boşlukları. `**kalın**` + `` `kod` `` iç içe destekli. 243 paragraf, kirli satır 0 |
-| **`figs/` 11 figür** | Canlı siteden: harita (4 katman açık), detay kartı, zaman çubuğu, brifing, izleme+push, tablo, mobil tablo+harita, 2 Lighthouse raporu. + mimari şeması (`fig-01-mimari.md`) |
-| **🐛 404 regresyonu bulundu ve düzeltildi** | `Assets/IAU2006_XYS` budanmıştı ama Cesium çalışma anında istiyor → konsolda 404 → Lighthouse BP 96. Geri eklendi (+1,76 MB), yorumla kilitlendi |
-| **Source map açıldı** | `build.sourcemap: true` → `valid-source-maps` geçti |
-| **Lighthouse yeniden ölçüldü** | Mobil **100/100/100/100** (LCP 1,0 s). Masaüstü perf **68–85 arası dalgalı** (Cesium chunk ayrıştırma) → tezde aralık verilecek |
+| **Doküman senkronu** | Künye 31→**63 commit**, 3.672→**6.935 satır**; faz 3–6 "⏳"→✅; API tablosuna 4 push rotası; §5 dosya haritası gerçek ağaç; `PLAN.md` tarihsel kayda dönüştürüldü |
+| **`TEZ.md` iskeleti** | 6 ana bölüm + ön bölümler, 42 alt başlık, 11 şekil + 9 tablo dizini, 23 `[[...]]` alanı. Metin yazılmadı, doğrulanmış madde notları |
+| **`tools/md2docx.py`** | Markdown→docx, TNR 12 / 1,5 satır / A4. `**kalın**`+`` `kod` `` iç içe. 244 paragraf, kirli satır 0 |
+| **`figs/` 11 şekil** | Canlı siteden 10 PNG: harita (4 katman açık), detay kartı, zaman çubuğu, brifing, izleme+push, tablo, mobil tablo+harita, 2 Lighthouse raporu + mimari şeması (md) |
+| **🐛 404 regresyonu düzeltildi** | `Assets/IAU2006_XYS` budanmıştı ama Cesium çalışma anında istiyor → konsolda 404 → BP 96. Geri eklendi (+1,76 MB), yorumla kilitlendi |
+| **Source map açıldı** | `build.sourcemap: true` → `valid-source-maps` geçti; BP 96→**100** |
+| **Lighthouse yeniden ölçüldü** | Mobil **100/100/100/100** (LCP 1,0 s). Masaüstü perf 68–85 dalgalı → tezde aralık |
 | **Boyut iddiaları düzeltildi** | "3,19 MB" → **4,91 MB** (IAU geri geldiği için). 4 dosyada güncellendi |
+| **`typecheck` tuzağı belgelendi** | `apps/web`'de script yok; tip kontrolü `build` içinde. Devran dosyası yanlış yönlendiriyordu |
 
-> **Öğrenilen tuzak (#9):** Cesium `EXCLUDE` listesine dosya eklerken "kullanmıyoruz"
-> gerekçesi yetmiyor — **çalışma anında gerçekten istenmiyor mu** diye konsoldan
-> doğrulanmalı. IAU2006_XYS budaması aylarca sessiz 404 üretmiş.
+**Commit'ler:** `7ec2575` (tez iskeleti + figürler) → `e738b47` (IAU + sourcemap fix) → `eb1c902` (Lighthouse figürleri + ölçüm tabloları)
 
 ---
 
@@ -287,18 +396,40 @@ npm run build
 | Sentinel-2 cloudless 2024 altlığı | 4. seçenek, 52 karo doğrulandı |
 | **Atıf sorunu çözümü** | Cesium temizliyordu → sabitten yazıyoruz, 4 altlıkta doğrulandı |
 | **Panel erişim hatası** | Düğme panel içindeydi → üst çubuka taşındı; dar ekranda akordeon |
-| Doc tutarlılığı | Test sayıları (71→51+24), eskimiş notlar, README kalite tablosu |
+| Doc tutarlılığı | Test sayıları (71 → **75**: 51 Worker + 24 web), eskimiş notlar, README kalite tablosu |
 
-Önceki oturumda: KV kota koruması, 35 Worker testi, Cesium budaması,
+Daha önce: KV kota koruması, 35 Worker testi, Cesium budaması,
 mobil "veri önce" mimarisi (Lighthouse 56→100), Web Push arka plan bildirimi.
 
 ---
 
 ## 📌 YENİ OTURUM BAŞLANGICI
 
+Proje klasöründe **`AGENTS.md`** var; OpenCode onu her oturumda otomatik okur ve
+beni bu dosyaya yönlendirir. Yani aşağıdaki mesajı yazmak **zorunlu değil**,
+ama yine de en net başlangıç:
+
 ```
 interactive-globe projesine devam. OTURUM_DEVRAN.md oku.
 ```
 
-Yeni oturumda **ilk iş**: `git log --oneline -3` + `git status` ile senkron
-kontrol, sonra kullanıcının ne istediğini sor.
+**Yeni oturumun ilk 5 dakikası (sırayla):**
+
+```powershell
+cd C:\Users\Emirhan\Desktop\interactive-globe
+git log --oneline -3
+git status --short --branch      # dal: main · temiz ve origin/main ile senkron olmalı
+```
+
+1. `OTURUM_DEVRAN.md` oku (bu dosya) → durum, tuzaklar, sıradaki iş
+2. `TEZ.md` oku → tez iskeleti nerede kaldı
+3. Canlı sağlık: `https://globe-api.globe-api.workers.dev/api/health` → `0.6.0`
+4. Kullanıcıya **tek soru**: tez yazımına mı devam, kod/arayüz isteği mi?
+5. Tez yazımı ise: **"hangi bölümden başlayalım?"** diye sor, metni bölüm bölüm yaz
+
+> **Yapma:** İsteksizin kod değiştirme, refactor etme, metin yazmaya başlama,
+> ölçülmemiş sayı üretme.
+
+---
+
+*Bu dosya her oturum sonunda güncellenir. Son güncelleme: 11 Aralık 2026, 2. oturum sonu.*
