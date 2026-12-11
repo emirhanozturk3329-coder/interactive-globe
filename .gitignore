@@ -23,6 +23,10 @@ apps/web/public/cesiumStatic/
 .vscode/
 .idea/
 
+# OpenCode yerel araç yapılandırması (araç dosyaları, proje kodu değil)
+.opencode/
+opencode.json
+
 # İşletim sistemi
 Thumbs.db
 Desktop.ini
