@@ -3,8 +3,9 @@
 > **Yeni oturumda okunacak İLK dosya budur.** Sıfır bağlamla açılan bir oturumun
 > ihtiyaç duyduğu her şey burada. Daha derin teknik kayıt: `PROJE_DOKUMANI.md` (18 bölüm).
 >
-> **Son commit:** `git log -1` ile bak (sabit hash yazılmaz — her doküman
-> commit'inde değişir). · **63 commit** · **6.935 satır TS/TSX** · **65 kaynak dosya** · **13 rota**
+> **Son commit:** `git log -1` ile bak (sabit hash yazılmaz — her doküman commit'inde değişir).
+> **Ölçek (11 Aralık 2026 itibarıyla):** 66 commit · 6.935 satır TS/TSX · 65 kaynak dosya · 13 rota
+> (Commit sayısı doküman commit'leriyle artar; **kod satırı ve dosya sayısı** kalıcı ölçüdür.)
 
 ---
 

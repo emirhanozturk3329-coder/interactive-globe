@@ -221,7 +221,7 @@
 - CesiumJS 1.147, Zustand 5.1, TanStack Query 5.108, i18next 27.2
 - satellite.js 6.0.2 (7.x WASM + top-level await nedeniyle derlenmiyor)
 - Tailwind CSS 4.3 (tema `@theme` bloğunda)
-- Ölçek: 6.935 satır TS/TSX, 65 kaynak dosya, 63 commit
+- Ölçek: 6.935 satır TS/TSX, 65 kaynak dosya, 66 commit (11 Aralık itibarıyla)
 
 ## 4.2 3B Küre ve Katmanlar
 
