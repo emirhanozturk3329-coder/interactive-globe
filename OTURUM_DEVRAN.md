@@ -16,8 +16,8 @@ izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 **Maliyet: 0 TL.** API sürümü `0.6.0`.
 
 **Sıradaki iş:** Kod tarafında **yok**. Kalan:
-1. Gerçek cihazda push bildirimi testi (kullanıcı yapar)
-2. Tez metni (kod değil, yazım işi)
+1. **Tez metni** — iskelet hazır (`TEZ.md`), yazım kullanıcı onayı bekliyor
+2. Gerçek cihazda push bildirimi testi (kullanıcı yapar)
 
 ---
 
@@ -70,12 +70,16 @@ izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 
 | Kategori | Masaüstü | **Mobil** |
 |---|---|---|
-| Performans | 74 | **100** |
+| Performans | 68–85 (varyans) | **100** |
 | Erişilebilirlik | 100 | **100** |
 | Best practices | 100 | **100** |
 | SEO | 100 | **100** |
 
-Mobil: FCP 1.2 s · **LCP 1.2 s** · TBT 10 ms · CLS 0.027
+Mobil: FCP 1.0 s · **LCP 1.0 s** · TBT 0 ms · CLS 0
+Masaüstü: FCP 0.5 s · LCP 2.1 s · TBT 250–430 ms · CLS 0.016
+
+> Masaüstü perf ölçümden ölçüme 68/78/85 çıkıyor (Cesium chunk ayrıştırma).
+> Tezde **aralık** verilmeli, tek sayı iddia edilmemeli.
 
 > **Neden mobil masaüstünden yüksek:** Zayıf cihazda Cesium (1.14 MB gzip)
 > **hiç indirilmiyor**; veri tablosu açılıyor. 3D tek dokunuş uzakta (HARİTA).
@@ -250,13 +254,33 @@ npm run build
 
 | # | İş | Süre | Not |
 |---|---|---|---|
-| **1** | Gerçek cihazda push testi | 30 dk | Kullanıcı yapar: sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver. Birkaç gün içinde M4+ deprem olursa bildirim gelmeli |
-| **2** | Tez metni | — | `PROJE_DOKUMANI.md` hammaddesi hazır, tez formatına dönüştürülecek |
-| 3 | Uçuş katmanı | — | Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
+| **1** | **Tez metni yazımı** | — | **İskelet hazır: `TEZ.md`** (6 bölüm, 44 alt başlık). Kullanıcı "başla" dediğinde bölüm bölüm doldurulur. Sonra `python tools/md2docx.py` ile `TEZ.docx` üretilir |
+| **2** | Gerçek cihazda push testi | 30 dk | Kullanıcı yapar: sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver |
+| 3 | `TEZ.md` içindeki `[[...]]` alanları | — | Üniversite, danışman, öğrenci no, kaynakça |
+| 4 | Uçuş katmanı | — | Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
 
 ---
 
-## ✅ BU OTURUMDA YAPILANLAR (11 Aralık)
+## ✅ BU OTURUMDA YAPILANLAR (11 Aralık — 2. oturum)
+
+| İş | Sonuç |
+|---|---|
+| **Doküman senkronu** | Künye 31→**60 commit**, 3.672→**6.935 satır**; faz 3–6 "⏳"→✅; API tablosuna 4 push rotası; §5 dosya haritası gerçek 65 dosya; `PLAN.md` tarihsel kayda dönüştürüldü |
+| **`TEZ.md` iskeleti** | 6 bölüm, 44 alt başlık, 11 şekil + 9 tablo dizini. Metin yazılmadı, doğrulanmış madde notları |
+| **`tools/md2docx.py`** | Markdown→docx, python-docx, TNR 12 / 1,5 satır / A4 / tez kenar boşlukları. `**kalın**` + `` `kod` `` iç içe destekli. 243 paragraf, kirli satır 0 |
+| **`figs/` 11 figür** | Canlı siteden: harita (4 katman açık), detay kartı, zaman çubuğu, brifing, izleme+push, tablo, mobil tablo+harita, 2 Lighthouse raporu. + mimari şeması (`fig-01-mimari.md`) |
+| **🐛 404 regresyonu bulundu ve düzeltildi** | `Assets/IAU2006_XYS` budanmıştı ama Cesium çalışma anında istiyor → konsolda 404 → Lighthouse BP 96. Geri eklendi (+1,76 MB), yorumla kilitlendi |
+| **Source map açıldı** | `build.sourcemap: true` → `valid-source-maps` geçti |
+| **Lighthouse yeniden ölçüldü** | Mobil **100/100/100/100** (LCP 1,0 s). Masaüstü perf **68–85 arası dalgalı** (Cesium chunk ayrıştırma) → tezde aralık verilecek |
+| **Boyut iddiaları düzeltildi** | "3,19 MB" → **4,91 MB** (IAU geri geldiği için). 4 dosyada güncellendi |
+
+> **Öğrenilen tuzak (#9):** Cesium `EXCLUDE` listesine dosya eklerken "kullanmıyoruz"
+> gerekçesi yetmiyor — **çalışma anında gerçekten istenmiyor mu** diye konsoldan
+> doğrulanmalı. IAU2006_XYS budaması aylarca sessiz 404 üretmiş.
+
+---
+
+## ✅ ÖNCEKİ OTURUM (11 Aralık — 1. oturum)
 
 | İş | Sonuç |
 |---|---|

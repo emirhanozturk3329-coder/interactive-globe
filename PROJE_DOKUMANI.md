@@ -564,8 +564,8 @@ listede yoktu).
 ### Faz 6 — Cila ✅
 **Gerçekleşen (9-11 Aralık)**
 - Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** (Fast 3G).
-- Lighthouse (GPU'lu Chrome): masaüstü a11y 100 / BP 100 / SEO 100 / perf 74;
-  **mobil perf 100** (LCP 1,2 sn).
+- Lighthouse (GPU'lu Chrome): masaüstü a11y 100 / BP 100 / SEO 100 / perf 68–85;
+  **mobil perf 100** (LCP 1,0 sn).
 - Erişilebilirlik: odak halkaları, başlık hiyerarşisi, 13/13 kontrast çifti AA,
   ekran okuyucu için **tablo görünümü** (`TablePanel.tsx`).
 - Cesium statik varlıkları `scripts/copy-cesium.mjs` içindeki `EXCLUDE` listesiyle budandı:
@@ -597,6 +597,31 @@ listede yoktu).
 ---
 
 ## 14. Ölçümler
+
+### Lighthouse (11 Aralık 2026, GPU'lu Chrome, canlı site)
+
+| Kategori | Masaüstü | Mobil |
+|---|---|---|
+| Performans | **68–85** (ölçümden ölçüme değişiyor) | **100** |
+| Erişilebilirlik | 100 | 100 |
+| Best practices | **100** | 100 |
+| SEO | 100 | 100 |
+
+Mobil: FCP 1,0 s · **LCP 1,0 s** · TBT 0 ms · CLS 0 · TTI 1,0 s
+Masaüstü: FCP 0,5 s · LCP 2,1 s · TBT 250–430 ms · CLS 0,016
+
+> **Masaüstü performansı neden dalgalı:** aynı makinede art arda koşularda
+> 68 / 78 / 85 ölçüldü. Fark Cesium'un 4,2 MB'lık chunk'ının ayrıştırılmasından
+> (main-thread 2,2 s) kaynaklanıyor ve CPU yüküne duyarlı. **Tek bir sayı
+> iddia etmek yanıltıcı olur**; bu yüzden aralık veriliyor.
+>
+> **Masaüstünde neden mobil kadar yüksek değil:** zayıf cihazda Cesium hiç
+> indirilmiyor (tablo görünümü açılıyor), masaüstünde indiriliyor. 3D'nin
+> bedeli burada görünüyor.
+
+> **11 Aralık düzeltmesi:** İki audit düşürüyordu — `errors-in-console`
+> (IAU2006_XYS 404'ü) ve `valid-source-maps`. İkisi de giderildi; best-practices
+> 96 → **100**.
 
 ### İlk yükleme (Fast 3G: 1.6 Mbps / 150 ms — CDP ile ölçüldü)
 
@@ -771,6 +796,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 6 Ara 2026 | **Faz 4a:** AI brifing (Cloudflare Workers AI) canlıda; API 0.6.0 |
 | 9 Ara 2026 | **Faz 6:** erişilebilirlik (focus/h1/h2/kontrast 12/12), MIT lisans, action v7/v5, recharts kaldırıldı |
 | 10 Ara 2026 | **Lighthouse:** a11y 91→**100**, BP 100, SEO 100, performans **74** (GPU). SwiftShader'ın TBT'yi 26× şişirdiği ölçüldü. Kontrast testi alfa kompozisyonu için düzeltildi |
+| 11 Ara 2026 | **Lighthouse yeniden ölçüldü:** masaüstü perf 68–85 (ölçüm varyansı), BP 96→**100**, mobil 100/100/100/100 (LCP 1,0 s) |
 | 10 Ara 2026 | **KV kota koruması** (aylık cache penceresi), **35 Worker testi**, Cesium varlık budaması 6.72→3.65 MB |
 | 10 Ara 2026 | **Mobil Lighthouse:** a11y 100, perf 56 (LCP 8.4 s — Cesium mimari sınırı). **Tablo görünümü** eklendi (ekran okuyucu) |
 | 10 Ara 2026 | **Faz 5b:** gerçek arka plan bildirimi (Web Push RFC 8291/8292, 10 dk cron, 51 Worker testi) |

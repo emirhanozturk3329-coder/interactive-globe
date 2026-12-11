@@ -18,9 +18,15 @@ Tüm ekran görüntüleri **canlı siteden** alınmıştır (kurgu/örnek veri y
 | `fig-07-tablo.png` | Masaüstü tablo görünümü (erişilebilirlik) | Şekil 7 |
 | `fig-08-mobil-tablo.png` | Mobil 390×844: **veri önce** — tablo otomatik açıldı, 3B motor inmedi | Şekil 8 |
 | `fig-09-mobil-harita.png` | Mobil: HARİTA dokunuşundan sonra 3B küre (tek dokunuş uzakta) | Şekil 9 |
+| `fig-10-lighthouse-masaustu.png` | Lighthouse masaüstü: perf 85, a11y/BP/SEO 100 | Şekil 10 |
+| `fig-11-lighthouse-mobil.png` | Lighthouse mobil: **100/100/100/100** | Şekil 11 |
 
 > **Not:** `fig-08` ve `fig-09` birlikte "mobil veri önce mimarisi" iddiasını kanıtlar.
 > Aynı cihazda ilk açılışta tablo, dokunuştan sonra harita geliyor.
+
+> **Lighthouse figürleri (10–11)** rapor HTML'inden alındı. Masaüstü koşusunda perf
+> 85 çıktı; aynı build art arda koşulduğunda 68 ve 78 de ölçüldü. Bu yüzden tezde
+> **aralık** veriliyor, tek sayı iddia edilmiyor.
 
 ## Yeniden üretmek isterseniz
 

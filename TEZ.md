@@ -48,9 +48,8 @@
 | Şekil 7 | Masaüstü tablo görünümü (erişilebilirlik) | `figs/fig-07-tablo.png` |
 | Şekil 8 | Mobil "veri önce": tablo otomatik açılıyor | `figs/fig-08-mobil-tablo.png` |
 | Şekil 9 | Mobil: HARİTA dokunuşundan sonra 3B küre | `figs/fig-09-mobil-harita.png` |
-
-> **Eksik:** Lighthouse raporu ekran görüntüsü (`fig-10-lighthouse.png`).
-> Rapor JSON'u mevcut (`apps/web/tests/lighthouse-notes.mjs`), görsel sonra alınacak.
+| Şekil 10 | Lighthouse masaüstü raporu (perf 85, diğerleri 100) | `figs/fig-10-lighthouse-masaustu.png` |
+| Şekil 11 | Lighthouse mobil raporu (100/100/100/100) | `figs/fig-11-lighthouse-mobil.png` |
 
 ## TABLOLAR DİZİNİ
 
@@ -291,9 +290,10 @@
 
 ## 5.2 Lighthouse Sonuçları
 
-- Tablo 7: masaüstü perf 74 / a11y 100 / BP 100 / SEO 100; mobil perf **100**, LCP 1,2 s
-- Tartışma: masaüstünde Cesium yüklendiği için perf düşük; mobilde hiç yüklenmiyor → 100
-- **Ölçüm geçerliliği:** SwiftShader TBT'yi 9.590 ms'ye şişirdi; GPU'lu Chrome'da 360 ms → ölçüm artefaktı
+- Tablo 7: masaüstü perf **68–85 (ölçüm varyansı)** / a11y 100 / BP 100 / SEO 100; mobil **100/100/100/100**, LCP 1,0 s
+- **Tartışma:** Masaüstünde Cesium chunk'ı (4,2 MB) indirilir → perf düşük ve CPU'ya duyarlı (68/78/85). Mobilde hiç indirilmez → 100
+- **Ölçüm geçerliliği:** SwiftShader TBT'yi 9.590 ms'ye şişirdi; GPU'lu Chrome'da 250–430 ms → ölçüm artefaktı
+- **Dürüstlük notu:** masaüstü perf için tek sayı değil aralık verilmeli; ölçüm tekrarlanabilir değil
 
 ## 5.3 Yükleme, Render ve Önbellek Ölçümleri
 

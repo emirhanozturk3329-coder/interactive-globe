@@ -96,9 +96,9 @@ npm test
 
 | Ölçüm | Sonuç |
 |---|---|
-| Lighthouse masaüstü | erişilebilirlik 100 · best practices 100 · SEO 100 · performans 74 |
+| Lighthouse masaüstü | erişilebilirlik 100 · best practices 100 · SEO 100 · performans 68–85 (varyans) |
 | Lighthouse mobil | erişilebilirlik 100 · best practices 100 · SEO 100 · **performans 100** |
-| Mobil LCP | **1,2 s** (zayıf cihazda 3D motor hiç indirilmez) |
+| Mobil LCP | **1,0 s** (zayıf cihazda 3D motor hiç indirilmez) |
 | WCAG kontrast | 13/13 çift AA (küçük metin eşiği 4,5:1) |
 | Cesium statik varlık | 6,72 → **4,91 MB** (−%27) |
 
