@@ -35,7 +35,7 @@ import { createSatelliteLayer, type SatelliteLayer } from '../layers/satellites'
 import { createWeatherLayer, WEATHER_ID_PREFIX, type WeatherLayer } from '../layers/weather'
 import { clearPendingFly, flyToPoint, peekPendingFly, registerCamera } from '../lib/camera'
 import type { Earthquake, FireEvent, Flight, OutageEvent, WeatherPoint } from '../services/api'
-import { useAppStore, type BasemapId } from '../stores/appStore'
+import { BASEMAP_ATTRIBUTION, useAppStore, type BasemapId } from '../stores/appStore'
 import { FireDetailCard } from './FireDetailCard'
 import { OutageDetailCard } from './OutageDetailCard'
 import { QuakeDetailCard } from './QuakeDetailCard'
@@ -243,37 +243,6 @@ export function GlobeView() {
       destination: Cartesian3.fromDegrees(28, 39, 14_000_000),
     })
     viewer.scene.requestRender()
-
-    // Atıf metnini Cesium'un görünmez kabından okuyup kendi kutumuzda göster.
-    // (Cesium'un kendi kutusu 0×0 kalıyordu — ölçüldü. Sentinel-2 CC BY-NC-SA
-    // olduğu için atıf görünür olmak ZORUNDA.)
-    // Cesium metni asenkron yazdığı için effect sırasına güvenmiyoruz:
-    // ilk birkaç saniye periyodik oku, değişince state'i güncelle.
-    let creditTimer: ReturnType<typeof setInterval> | null = null
-    const readCredits = (): void => {
-      const host = document.getElementById(CREDIT_HOST_ID)
-      const next = (host?.textContent ?? '')
-        .replace(/\s+/g, ' ')
-        .replace('Data provided by:', '')
-        .replace(/^×/, '')
-        .trim()
-      if (next) {
-        setCredit((prev) => (prev === next ? prev : next))
-        if (creditTimer) {
-          clearInterval(creditTimer)
-          creditTimer = null
-        }
-      }
-    }
-    readCredits()
-    creditTimer = setInterval(readCredits, 400)
-    // 8 sn sonra durdur (kredi değişmez).
-    window.setTimeout(() => {
-      if (creditTimer) {
-        clearInterval(creditTimer)
-        creditTimer = null
-      }
-    }, 8000)
 
     quakeLayerRef.current = createEarthquakeLayer(viewer)
     satLayerRef.current = createSatelliteLayer(viewer)
@@ -511,15 +480,8 @@ export function GlobeView() {
     viewer.imageryLayers.removeAll()
     viewer.imageryLayers.addImageryProvider(createImageryProvider(basemap))
 
-    // Atıf metni altlık değişince değişir; yeniden oku.
-    const host = document.getElementById('globe-credit-host')
-    setCredit(
-      (host?.textContent ?? '')
-        .replace(/\s+/g, ' ')
-        .replace('Data provided by:', '')
-        .replace(/^×/, '')
-        .trim(),
-    )
+    // Atıf: seçili altlıktan doğrudan (DOM'a güvenmiyoruz — Cesium temizliyor).
+    setCredit(BASEMAP_ATTRIBUTION[basemap] ?? '')
 
     // Koyu temada zemin Esri Dark Gray; ülke/şehir adları için Esri etiket katmanı eklenir.
     if (basemap === 'dark') {

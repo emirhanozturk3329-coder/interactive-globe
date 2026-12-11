@@ -7,6 +7,27 @@ import { defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
 export type BasemapId = 'street' | 'satellite' | 'sentinel' | 'dark'
 
 /**
+ * Altlık başına ZORUNLU atıf metni.
+ *
+ * Neden burada: Cesium'un kredi sistemi metni kendi render döngüsünde yazıp
+ * temizliyor (ölçüldü: `creditContainer.textContent` boşalıyor). Atıf yasal
+ * zorunluluk olduğu için DOM'a güvenmek yerine, seçili altlığa göre metni
+ * doğrudan biz yazıyoruz.
+ *
+ * Kaynaklar:
+ *  - Esri World Imagery : Esri, Maxar, Earthstar Geographics
+ *  - Sentinel-2 cloudless 2024 : EOX IT Services, CC BY-NC-SA 4.0
+ *  - Esri Dark Gray : Esri, HERE, Garmin, © OpenStreetMap contributors
+ *  - OSM : © OpenStreetMap contributors, ODbL
+ */
+export const BASEMAP_ATTRIBUTION: Record<BasemapId, string> = {
+  satellite: 'Esri, Maxar, Earthstar Geographics',
+  sentinel: 'Sentinel-2 cloudless 2024 · EOX IT Services (CC BY-NC-SA 4.0)',
+  dark: 'Esri, HERE, Garmin, © OpenStreetMap contributors',
+  street: '© OpenStreetMap contributors (ODbL)',
+}
+
+/**
  * Veri görünümü.
  * - `map`   : 3D Cesium haritası (varsayılan)
  * - `table` : Erişilebilir tablo görünümü — Cesium canvas'ı ekran okuyucu ve
