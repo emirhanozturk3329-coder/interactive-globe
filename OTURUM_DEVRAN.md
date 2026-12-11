@@ -100,7 +100,7 @@ cd apps/web;   npm test     # 24 test + 13 kontrast çifti
 
 ### Varlık boyutu
 
-**Cesium statik: 6.72 MB → 3.19 MB (−%53)**
+**Cesium statik: 6,72 MB → 4,91 MB (−%27)**
 `apps/web/scripts/copy-cesium.mjs` içindeki `EXCLUDE` listesi (kalıcı).
 
 ---

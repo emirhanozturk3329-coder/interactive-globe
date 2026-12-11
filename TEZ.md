@@ -274,7 +274,9 @@
 - `lib/camera.ts` Cesium'dan ayrıldı (paneller Cesium import etmez)
 - Named import ile tree-shaking (`import * as Cesium` yerine)
 - `manualChunks` kaldırıldı (preload Cesium'u önden çekiyordu)
-- Cesium statik varlık budaması: 6,72 → 3,19 MB (−%53)
+- Cesium statik varlık budaması: 6,72 → **4,91 MB** (−%27). IAU2006_XYS geri
+  eklendi (1,76 MB): budanınca Cesium çalışma anında 404 alıyor ve konsola hata
+  yazıyordu (Lighthouse best-practices 96). Dosyalar tembel iner, ilk yükleme etkilenmez.
 
 ---
 

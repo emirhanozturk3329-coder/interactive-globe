@@ -569,7 +569,11 @@ listede yoktu).
 - Erişilebilirlik: odak halkaları, başlık hiyerarşisi, 13/13 kontrast çifti AA,
   ekran okuyucu için **tablo görünümü** (`TablePanel.tsx`).
 - Cesium statik varlıkları `scripts/copy-cesium.mjs` içindeki `EXCLUDE` listesiyle budandı:
-  **6,72 MB → 3,19 MB (−%53)**.
+  **6,72 MB → 4,91 MB (−%27)**. IAU2006_XYS (1,76 MB) geri eklendi: budanınca Cesium
+  çalışma anında `IAU2006_XYS_18.json` istiyor, 404 alıyor ve konsola hata yazıyordu
+  → Lighthouse `errors-in-console` → best-practices 96. Dosyalar yalnızca gerektiğinde iner.
+- **Source map açıldı** (`build.sourcemap: true`): `valid-source-maps` denetimi için.
+  Tarayıcı `.map` dosyalarını yalnızca DevTools açıkken indirir.
 - `apps/web/README.md` silindi, MIT lisansı eklendi, Recharts kaldırıldı, action sürümleri güncellendi.
 
 ---
@@ -643,11 +647,14 @@ listede yoktu).
 
 | Dosya | Ham | gzip | Ne zaman |
 |---|---|---|---|
-| `index-*.js` (iskelet) | 341 KB | **104 KB** | hemen |
-| `GlobeView-*.js` (Cesium + katmanlar) | 4220 KB | 1106 KB | iskelet sonrası |
-| `index-*.css` | 25 KB | 5 KB | hemen |
+| `index-*.js` (iskelet) | 378 KB | **116 KB** | hemen |
+| `GlobeView-*.js` (Cesium + katmanlar) | 4228 KB | 1137 KB | iskelet sonrası |
+| `index-*.css` | 28 KB | 6 KB | hemen |
 | `GlobeView-*.css` (Cesium widget) | 24 KB | 5 KB | harita ile |
-| `cesiumStatic/` | 6.7 MB / 342 dosya | — | yalnızca istenen dosyalar (skybox 6×122 KB + 2 JSON) |
+| `cesiumStatic/` | 4,91 MB | — | yalnızca istenen dosyalar (skybox 6×122 KB + 2 JSON + IAU2006_XYS) |
+
+> Ölçüm: 11 Aralık 2026 build (`vite v8.4.0`, 1757 modül). Source map dosyaları
+> (18,8 MB) deploy'a dahil ama tarayıcı yalnızca DevTools açıkken indirir.
 
 ---
 
@@ -772,6 +779,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 11 Ara 2026 | **Sentinel-2 cloudless 2024** altlığı eklendi (4. seçenek) + zorunlu atıflar her altlıkta görünür |
 | 11 Ara 2026 | Paneller her zaman açılabilir hale getirildi (dar ekranda akordeon) — kritik kullanılabilirlik hatası |
 | 11 Ara 2026 | Doküman senkronu: künye/faz tablosu/API tablosu güncellendi, `PLAN.md` tarihsel kayda dönüştürüldü |
+| 11 Ara 2026 | **IAU2006_XYS budaması geri alındı** → konsoldaki 404 giderildi; source map açıldı. Cesium statik 3,19 → 4,91 MB (ilk yüklemeye etkisi yok) |
 
 ---
 

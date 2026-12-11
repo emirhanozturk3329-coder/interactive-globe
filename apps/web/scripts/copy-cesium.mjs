@@ -26,10 +26,15 @@ const DIRS = ['Assets', 'ThirdParty', 'Widgets', 'Workers']
  *
  *  - Assets/approximateTerrainHeights.json : GlobeView bu dosyayı yüklemeyi
  *    kodla iptal ediyor (_initPromise = resolved). Hiç istenmiyor.
- *  - Assets/IAU2006_XYS : ICRF↔fixed hassas dönüşüm verisi. Uygulama yalnızca
- *    fromDegrees (sabit çerçeve) kullanıyor, ICRF hesabı yapmıyor.
  *  - ThirdParty : glTF/3D Tiles/KML için (Draco, basis/KTX2, Google Earth,
  *    zip). Projede 3D model veya KML yüklenmiyor.
+ *
+ * ⚠️ Assets/IAU2006_XYS BURADAN ÇIKARILAMAZ (28 dosya, 1,76 MB).
+ *    Daha önce "ICRF hesabı yapmıyoruz" gerekçesiyle budanmıştı; sonuç:
+ *    Cesium çalışma anında IAU2006_XYS_18.json istiyor, 404 alıyor ve
+ *    konsola hata yazıyor → Lighthouse `errors-in-console` → best-practices 96.
+ *    Harita bozulmuyor (sessiz fallback) ama konsol kirleniyor. Dosyalar
+ *    yalnızca gerektiğinde (tembel) iner; ilk yüklemeye etkisi yok.
  *  - Widgets/Images (427 KB): BaseLayerPicker'ın sağlayıcı logo görselleri.
  *    BaseLayerPicker KAPALI (GlobeView `baseLayerPicker: false`). Ayrıca
  *    widgets.css yalnızca gömülü data: URI kullanıyor, bu klasöre referans YOK.
@@ -38,7 +43,6 @@ const DIRS = ['Assets', 'ThirdParty', 'Widgets', 'Workers']
  */
 const EXCLUDE = [
   'Assets/approximateTerrainHeights.json',
-  'Assets/IAU2006_XYS',
   'ThirdParty',
   'Widgets/Images',
   'Widgets/Animation',

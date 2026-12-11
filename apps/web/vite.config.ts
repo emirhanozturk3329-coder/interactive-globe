@@ -20,6 +20,9 @@ export default defineConfig({
     // Cesium hâlâ büyük tek bir async paket (~4.7 MB) ama artık İLK yüklemede inmiyor:
     // GlobeView React.lazy ile tembel yüklenir, arayüz iskeleti anında görünür.
     chunkSizeWarningLimit: 5000,
+    // Kaynak haritaları: Lighthouse `valid-source-maps` denetimi geçsin diye açık.
+    // Tarayıcı .map dosyalarını yalnızca DevTools açıkken indirir; ilk yüklemeye etkisi yok.
+    sourcemap: true,
   },
   server: {
     // Geliştirme sırasında /api istekleri yerel Worker'a gider.

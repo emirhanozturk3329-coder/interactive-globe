@@ -100,7 +100,7 @@ npm test
 | Lighthouse mobil | erişilebilirlik 100 · best practices 100 · SEO 100 · **performans 100** |
 | Mobil LCP | **1,2 s** (zayıf cihazda 3D motor hiç indirilmez) |
 | WCAG kontrast | 13/13 çift AA (küçük metin eşiği 4,5:1) |
-| Cesium statik varlık | 6,72 → **3,19 MB** |
+| Cesium statik varlık | 6,72 → **4,91 MB** (−%27) |
 
 > Performans ölçümü GPU'lu Chrome ile yapılmalı. `--use-angle=swiftshader`
 > (yazılımsal WebGL) TBT'yi ~26 kat şişirir — sitenin hatası değil, ölçüm
