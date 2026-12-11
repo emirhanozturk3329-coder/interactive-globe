@@ -28,12 +28,16 @@ Workers/KV/AI). Canlı: https://emirhanozturk3329-coder.github.io/interactive-gl
 
 | Dosya | Ne için |
 |---|---|
-| `OTURUM_DEVRAN.md` | **Önce bu.** Durum + tuzaklar + sıradaki iş |
+| `OTURUM_DEVRAN.md` | **Önce bu.** Durum + tuzaklar + sıradaki iş (her oturumda okunur) |
+| `OTURUM_KAYDI.md` | **"Neden böyle?"** sorusunun cevabı: oturumun hikâyesi, alınan kararların gerekçesi, yanlış yollar, kullanıcının birebir sözleri. Konuşma geçmişi devredilmez — devredilen şey bu dosyadır |
 | `TEZ.md` / `TEZ.docx` | Bitirme tezi iskeleti (metin yazımı kullanıcı onayı bekliyor) |
 | `PROJE_DOKUMANI.md` | Tam teknik kayıt (18 bölüm) |
 | `PLAN.md` | Tarihsel plan kaydı (güncel durum değil) |
 | `DEPLOY.md` | Yayın rehberi |
 | `figs/README.md` | Şekillerin kaynağı ve yeniden üretimi |
+
+> **Bir davranışın gerekçesini merak edersen** (neden aralık veriliyor, neden IAU geri
+> eklendi, neden `AGENTS.md` var) → `OTURUM_KAYDI.md` §4. **Tahmin etme, oku.**
 
 ## Kurallar
 
@@ -44,8 +48,9 @@ Workers/KV/AI). Canlı: https://emirhanozturk3329-coder.github.io/interactive-gl
 4. **Her işlemden sonra site linki** verilir.
 5. **Sadelik:** istenmeyen özellik, soyutlama veya refactor eklenmez.
 6. Bu depo **PCB_Projem ile karıştırılmaz** (ayrı depo, YOLO eğitimi).
-7. **Oturum sonunda `OTURUM_DEVRAN.md` güncellenir:** yapılanlar, yeni tuzaklar,
-   değişen sayılar. Güncellenmeyen devir dosyası bir sonraki oturumu yanıltır.
+7. **Oturum sonunda devran güncellenir:** `OTURUM_DEVRAN.md` (durum, yeni tuzaklar,
+   değişen sayılar) **ve** `OTURUM_KAYDI.md` (bu oturumda ne istendi, ne karar verildi,
+   nerede yanlış yola girildi). Güncellenmeyen devir dosyası bir sonraki oturumu yanıltır.
 
 ## Doğrulama komutları
 

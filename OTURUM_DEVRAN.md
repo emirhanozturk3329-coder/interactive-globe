@@ -2,6 +2,7 @@
 
 > **Yeni oturumda okunacak İLK dosya budur.** Sıfır bağlamla açılan bir oturumun
 > ihtiyaç duyduğu her şey burada. Daha derin teknik kayıt: `PROJE_DOKUMANI.md` (18 bölüm).
+> **Gerekçeler ve hikâye:** `OTURUM_KAYDI.md` (bu oturumda ne oldu, neden öyle karar verildi).
 >
 > **Son commit:** `git log -1` ile bak (sabit hash yazılmaz — her doküman commit'inde değişir).
 > **Ölçek (11 Aralık 2026 itibarıyla):** 66 commit · 6.935 satır TS/TSX · 65 kaynak dosya · 13 rota
@@ -436,6 +437,8 @@ git status --short --branch      # dal: main · temiz ve origin/main ile senkron
 3. Canlı sağlık: `https://globe-api.globe-api.workers.dev/api/health` → `0.6.0`
 4. Kullanıcıya **tek soru**: tez yazımına mı devam, kod/arayüz isteği mi?
 5. Tez yazımı ise: **"hangi bölümden başlayalım?"** diye sor, metni bölüm bölüm yaz
+
+**"Neden böyle yapılmış?" sorusu doğduğunda** → `OTURUM_KAYDI.md`. Tahmin etme, oku.
 
 > **Yapma:** İsteksizin kod değiştirme, refactor etme, metin yazmaya başlama,
 > ölçülmemiş sayı üretme.
