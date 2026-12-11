@@ -9,54 +9,60 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları (deprem, uydu, yangın, hava, kesinti, piyasa, haber) + AI brifing + izleme listesi + erişilebilir tablo görünümü.
 **Durum:** Canlıda, çalışıyor. Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.
-**Son commit:** Mobil Lighthouse 100 (veri-önce mimarisi doğrulandı)
-**Sıradaki iş:** ⚠️ **YARIM KALDI** — Sentinel-2 atıf (kredi) metni (aşağı bak)
+**Son commit:** Sentinel-2 cloudless 2024 katmanı + zorunlu atıflar
+**Sıradaki iş:** Opsiyonel — gerçek cihazda push bildirimi testi
 
 ---
 
-## ⚠️ YARIM KALAN: Sentinel-2 katmanı (10 Ara 2026 akşamı)
+## ✅ TAMAMLANDI: Sentinel-2 cloudless 2024 altlığı (11 Ara 2026)
 
-### Durum
-- ✅ Sentinel-2 cloudless 2024 katmanı **eklendi, çalışıyor** (52 karo yüklendi)
-- ✅ 4 altlık: `Uydu (Esri)` / `Sentinel-2` / `Koyu` / `Sokak`
-- ✅ Typecheck + build temiz
-- ❌ **Atıf (kredi) metni görünmüyor** — son çözüm yazıldı ama TEST EDİLMEDİ
-- ⚠️ **COMMIT EDİLMEDİ** — canlıda değil, site eski haliyle çalışıyor
+### Ne eklendi
+Harita altlığı seçicisi artık **4 seçenek**:
 
-### Neden önemli
-Sentinel-2 cloudless mozaiği **CC BY-NC-SA 4.0** lisanslı → **atıf yasal zorunluluk**.
-Atıf görünmezse bu katman yayına alınamaz.
+| Altlık | Kaynak | Maks. zoom |
+|---|---|---|
+| Uydu (Esri) | Esri World Imagery | z19 |
+| **Sentinel-2** | EOX cloudless 2024 | z13 |
+| Koyu | Esri Dark Gray | z16 |
+| Sokak | OpenStreetMap | z19 |
 
-### Denenenler
-1. `creditContainer`'a Tailwind sınıfı → Cesium `className`'i eziyor
-2. Aynı elemana satır içi `style` → Cesium `style`'ı da eziyor (0×0 kalıyor)
-3. Görünmez kap + kendi `useState` kutusu → metin React effect sırası yüzünden
-   boş okunuyor
-4. **Periyodik okuma (400 ms, 8 sn) → YAZILDI + BUILD ALINDI, TEST EDİLMEDİ**
+**Neden iki uydu seçeneği:** Sentinel-2 bulutsuz mozaik olduğu için küresel
+görünümde belirgin şekilde daha temiz (tarla dokusu görünür, bulut yok). Ama
+z13'te bitiyor — yakınlaşınca Esri gerekli. Kullanıcı seçiyor.
 
-### Sıradaki adım
-1. `cd apps/web` → build → statik preview (4182)
-2. Sentinel-2 seç → **atıf görünüyor mu?** (sol alt, imleç koordinatlarının üstü)
-3. Görünüyorsa → commit + push
-4. **Görünmüyorsa → Sentinel-2'yi kaldır, Esri'de kal.** Atıfsız kullanmak
-   lisans ihlali; göze alınmaz.
+### Atıf sorunu — 4 deneme başarısız oldu
 
-### Commit bekleyen dosyalar
+CC BY-NC-SA 4.0 lisansı **atıf zorunlu** kılıyor. Denenenler:
+
+| # | Deneme | Neden olmadı |
+|---|---|---|
+| 1 | `creditContainer`'a Tailwind sınıfı | Cesium `className`'i eziyor |
+| 2 | Satır içi `style` | Cesium `style`'ı da eziyor → 0×0 |
+| 3 | Görünmez kap + `useState` | **Cesium metni kendi döngüsünde temizliyor** (ölçüldü: `textContent` boşalıyor) |
+| 4 | Periyodik DOM okuma | Aynı sebeple boş dönüyor |
+
+**Çözüm:** DOM'a hiç güvenmemek. `BASEMAP_ATTRIBUTION` sabiti
+(`stores/appStore.ts`) seçili altlığa göre atıf metnini **doğrudan** verir.
+Deterministik; Cesium'un temizleme döngüsünden etkilenmez.
+
+### Doğrulama (gerçek tarayıcı, GPU'lu Chrome)
+
+Dört altlıkta da atıf ekranda (sol alt, imleç koordinatlarının üstü):
+
 ```
-apps/web/src/stores/appStore.ts          BasemapId += 'sentinel'
-apps/web/src/components/GlobeView.tsx    createImageryProvider + kredi mantığı
-apps/web/src/components/TopBar.tsx       4. seçenek
-apps/web/src/i18n/locales/{tr,en}.json   basemap.sentinel
+satellite -> Esri, Maxar, Earthstar Geographics
+sentinel  -> Sentinel-2 cloudless 2024 · EOX IT Services (CC BY-NC-SA 4.0)
+dark      -> Esri, HERE, Garmin, © OpenStreetMap contributors
+street    -> © OpenStreetMap contributors (ODbL)
 ```
 
-### Test araçları (temp'te hazır)
-```
-%TEMP%\opencode\static-preview.mjs   statik sunucu (port 4182)
-%TEMP%\opencode\cdp-sentinel.mjs     Sentinel + ekran görüntüsü
-%TEMP%\opencode\cdp-credit.mjs       atıf DOM kontrolü
-```
-> Chrome **GPU'lu** başlat (SwiftShader YOK — CPU ısınmasın):
-> `--headless=new --remote-debugging-port=9222 --no-sandbox`
+Sentinel: **52 karo** başarıyla yüklendi, ekran görüntüsüyle onaylandı.
+`tsc` temiz, `oxlint` yeni uyarı yok, 24/24 web testi + 13/13 kontrast.
+
+> **Lisans notu (tezde belirtilmeli):** Sentinel-2 cloudless mozaiği
+> **CC BY-NC-SA 4.0** — ticari kullanım yok, atıf zorunlu, türev aynı lisansla.
+> Bu proje ticari değil. Esri görüntüleri Esri/Maxar atıfıyla kullanılıyor.
+> Google Earth görüntüleri **kullanılmadı** (ToS ihlali olurdu).
 
 ---
 
@@ -81,7 +87,7 @@ apps/web/src/i18n/locales/{tr,en}.json   basemap.sentinel
 
 | Özellik | Durum | Not |
 |---|---|---|
-| 3D dünya (Cesium) | ✅ | 3 altlık: Sokak (varsayılan) / Uydu / Koyu |
+| 3D dünya (Cesium) | ✅ | **4 altlık: Uydu (Esri) / Sentinel-2 / Koyu / Sokak** |
 | Deprem katmanı | ✅ | USGS, 1970→bugün zaman yolculuğu |
 | Deprem detay kartı | ✅ | Tıkla → magnitüd/derinlik/koordinat/USGS linki + kamera uçuşu |
 | Deprem özeti (sol panel) | ✅ | Dağılım, en büyük, en son, ortalama derinlik |

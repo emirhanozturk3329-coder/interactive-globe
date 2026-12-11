@@ -719,6 +719,7 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 10 Ara 2026 | **Faz 5b:** gerçek arka plan bildirimi (Web Push RFC 8291/8292, 10 dk cron, 51 Worker testi) |
 | 10 Ara 2026 | **Cesium budaması ikinci tur:** 3.65 → 3.19 MB (toplam 6.72'den −%53) |
 | 10 Ara 2026 | **Mobil performans:** zayıf cihazda Cesium hiç inmiyor → Lighthouse **100** (56'dan), LCP 8.4 → 1.2 s |
+| 11 Ara 2026 | **Sentinel-2 cloudless 2024** altlığı eklendi (4. seçenek) + zorunlu atıflar her altlıkta görünür |
 | 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
 | 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |
