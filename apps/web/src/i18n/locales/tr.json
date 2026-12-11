@@ -26,6 +26,9 @@
     "street": "Sokak"
   },
   "panels": {
+    "toggleLabel": "Paneller",
+    "toggleLeft": "Katman panelini aç/kapat",
+    "toggleRight": "Bilgi panelini aç/kapat",
     "watchlist": {
       "title": "İzleme Listesi"
     },

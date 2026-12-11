@@ -26,6 +26,9 @@
     "street": "Street"
   },
   "panels": {
+    "toggleLabel": "Panels",
+    "toggleLeft": "Toggle layers panel",
+    "toggleRight": "Toggle info panel",
     "watchlist": {
       "title": "Watchlist"
     },

@@ -37,6 +37,9 @@ export function TopBar() {
   const setBasemap = useAppStore((s) => s.setBasemap)
   const view = useAppStore((s) => s.view)
   const setView = useAppStore((s) => s.setView)
+  const leftOpen = useAppStore((s) => s.ui.leftPanel)
+  const rightOpen = useAppStore((s) => s.ui.rightPanel)
+  const togglePanel = useAppStore((s) => s.togglePanel)
 
   const changeLang = (lng: Lang) => void i18n.changeLanguage(lng)
 
@@ -55,7 +58,49 @@ export function TopBar() {
         </div>
       </div>
 
-      <nav className="ml-2 hidden items-center gap-1 md:flex">
+      {/*
+        Panel açma/kapama düğmeleri — üst çubukta KALICI.
+        Önceden tek yol panelın kendi ✕ düğmesiydi; panel kapanınca düğme de
+        gidiyordu ve geri açmanın yolu YOKTU. Dar ekranda paneller kapalı
+        başladığı için katman listesi tamamen erişilemez oluyordu.
+      */}
+      <div role="group" aria-label={t('panels.toggleLabel')} className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => togglePanel('leftPanel')}
+          aria-pressed={leftOpen}
+          title={t('panels.toggleLeft')}
+          className={`grid h-6 w-6 place-items-center rounded border transition-colors ${
+            leftOpen
+              ? 'border-accent/50 bg-accent-soft text-accent'
+              : 'border-border text-text-dim hover:text-text'
+          }`}
+        >
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+            <path d="M5.5 2.5v11" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => togglePanel('rightPanel')}
+          aria-pressed={rightOpen}
+          title={t('panels.toggleRight')}
+          className={`grid h-6 w-6 place-items-center rounded border transition-colors ${
+            rightOpen
+              ? 'border-accent/50 bg-accent-soft text-accent'
+              : 'border-border text-text-dim hover:text-text'
+          }`}
+        >
+          <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+            <path d="M10.5 2.5v11" />
+          </svg>
+        </button>
+      </div>
+
+      <nav className="ml-1 hidden items-center gap-1 md:flex">
         <span className="rounded bg-accent-soft px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-accent">
           {t('tabs.overview')}
         </span>

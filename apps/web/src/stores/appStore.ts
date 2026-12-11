@@ -2,7 +2,7 @@
 import { persist } from 'zustand/middleware'
 
 import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
-import { defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
+import { PANELS_MIN_WIDTH, defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
 
 export type BasemapId = 'street' | 'satellite' | 'sentinel' | 'dark'
 
@@ -178,7 +178,20 @@ export const useAppStore = create<AppState>()(
       goLive: () => set({ timeWindow: liveWindow(get().timeWindow.spanDays), selectedQuake: null }),
 
       togglePanel: (panel) =>
-        set((state) => ({ ui: { ...state.ui, [panel]: !state.ui[panel] } })),
+        set((state) => {
+          const next = !state.ui[panel]
+
+          // Dar ekranda AKORDEON: iki panel birlikte açılırsa (208+256 px)
+          // haritaya 40 px kalıyor ve Cesium hiç render etmiyor (ölçüldü).
+          // Bu yüzden dar ekranda birini açmak diğerini kapatır.
+          const narrow = readDeviceHints().width < PANELS_MIN_WIDTH
+          if (narrow && next) {
+            const other = panel === 'leftPanel' ? 'rightPanel' : 'leftPanel'
+            return { ui: { ...state.ui, [panel]: true, [other]: false } }
+          }
+
+          return { ui: { ...state.ui, [panel]: next } }
+        }),
 
       // Detay kartlarından yalnızca biri aynı anda açık olsun.
       setSelectedQuake: (quake) =>
