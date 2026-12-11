@@ -1,6 +1,9 @@
 # Interactive Globe — Proje Planı
 
-> **Durum:** Planlama tamamlandı, kod başlamadı.
+> **Durum:** Tüm fazlar (0–6) tamamlandı, proje canlıda — 11 Aralık 2026.
+> Bu dosya **tarihsel plan kaydıdır**; güncel durum için [`OTURUM_DEVRAN.md`](./OTURUM_DEVRAN.md).
+> **Plandan sapmalar:** MapTiler → Esri/OSM, Groq → Cloudflare Workers AI,
+> CoinGecko → CoinPaprika, GNews → BBC RSS (gerekçelerle §9'da).
 > **Klasör:** `C:\Users\Emirhan\Desktop\interactive-globe`
 > **Kapsam kararı:** Tarih — Kasım 2026
 

@@ -1,7 +1,7 @@
 # Interactive Globe — Proje Dokümanı
 
 > Bu dosya projenin **tek kaynaklı tam kaydıdır**: ne yaptık, neden yaptık, nerede duruyoruz, ne kaldı.
-> Son güncelleme: **6 Aralık 2026**
+> Son güncelleme: **11 Aralık 2026**
 >
 > **Yeni oturumda önce oku:** [`OTURUM_DEVRAN.md`](./OTURUM_DEVRAN.md) — hızlı bağlam ve sıradaki iş.
 
@@ -14,10 +14,10 @@
 | **Proje adı** | Interactive Globe |
 | **Tür** | 3D interaktif veri görselleştirme platformu (web) |
 | **Başlangıç** | 29 Kasım 2026 |
-| **Durum** | Yayında (canlı) — Faz 0-2e, 3 (kısmi), 6 (kısmi) tamam. Faz 4-5 bekliyor |
-| **Kod satırı** | 3.672 satır TypeScript/TSX |
-| **İzlenen dosya** | 70 |
-| **Commit sayısı** | 31 |
+| **Durum** | Yayında (canlı) — tüm planlı fazlar (0–6) tamam |
+| **Kod satırı** | 6.935 satır TypeScript/TSX |
+| **İzlenen dosya** | 109 (git) |
+| **Commit sayısı** | 60 |
 | **Aylık maliyet** | **0 TL** (tamamı ücretsiz planlar) |
 | **Diller** | Türkçe + İngilizce (arayüzde canlı geçiş) |
 
@@ -125,7 +125,6 @@ Portfolyo / bitirme-jüri sunumu, veri görselleştirme meraklıları.
 | TanStack Query | 5.108 | Sunucu durumu (cache, refetch, loading) |
 | i18next + react-i18next | 27.2 / 18.0 | TR/EN çoklu dil |
 | **satellite.js** | **6.0.2** | TLE → konum hesabı (SGP4) |
-| Recharts | 3.11 | Grafikler — **kurulu ama henüz kullanılmıyor** |
 | oxlint | 1.94 | Lint |
 
 > **Neden satellite.js 6.0.2?** 7.x sürümü WASM + top-level await kullanıyor; Vite 8 ile derlenmiyor. 6.0.2 saf JS.
@@ -152,40 +151,70 @@ Portfolyo / bitirme-jüri sunumu, veri görselleştirme meraklıları.
 
 ```
 interactive-globe/
-├── apps/web/                       # Arayüz
+├── apps/web/                       # Arayüz (React + Vite)
 │   ├── src/
+│   │   ├── App.tsx / main.tsx
 │   │   ├── components/
-│   │   │   ├── GlobeView.tsx       # 3D sahne, harita altlıkları, etkileşim (EN BÜYÜK DOSYA)
-│   │   │   ├── QuakeDetailCard.tsx # Tıklanan depremin detay kartı
-│   │   │   ├── TopBar.tsx          # Üst bar: API durumu, altlık, dil
-│   │   │   ├── TimelineBar.tsx     # Zaman yolculuğu çubuğu
+│   │   │   ├── GlobeView.tsx        # 3D sahne, altlıklar, tıklama, uçuş, atıf (EN BÜYÜK DOSYA)
+│   │   │   ├── TopBar.tsx           # Dil, altlık, HARİTA/TABLO, PANEL düğmeleri
+│   │   │   ├── TimelineBar.tsx      # Zaman çubuğu (1970 → bugün)
+│   │   │   ├── TablePanel.tsx       # Erişilebilir tablo görünümü
+│   │   │   ├── QuakeDetailCard.tsx  # Deprem detay kartı
+│   │   │   ├── FireDetailCard.tsx   # Yangın detay kartı
+│   │   │   ├── OutageDetailCard.tsx # Kesinti detay kartı
+│   │   │   ├── WatchlistAlerts.tsx  # Kural eşleşme toast'ları
 │   │   │   └── panels/
-│   │   │       ├── LeftPanel.tsx           # Katman anahtarları
-│   │   │       ├── EarthquakeSummary.tsx   # Deprem özeti (dağılım, en büyük...)
-│   │   │       ├── RightPanel.tsx          # Sağ panel kabuğu
-│   │   │       ├── FinancePanel.tsx        # Döviz + kripto
-│   │   │       └── NewsPanel.tsx           # BBC haberleri
-│   │   ├── hooks/                  # useEarthquakes, useTle, useFinance, useNews
-│   │   ├── layers/                 # earthquakes.ts, satellites.ts (Cesium entity üreticileri)
-│   │   ├── lib/                    # camera.ts (flyTo köprüsü), time.ts (göreli zaman)
-│   │   ├── i18n/                   # index.ts + locales/{tr,en}.json
-│   │   ├── services/api.ts         # API istemcisi + tipler
-│   │   ├── stores/appStore.ts      # Zustand (tek store)
-│   │   └── index.css               # Tema (@theme bloğu — renkler burada)
-│   ├── scripts/copy-cesium.mjs     # Cesium statik dosyalarını public/ altına kopyalar
-│   └── vite.config.ts              # base yol, kod bölme, proxy
+│   │   │       ├── LeftPanel.tsx          # Katman anahtarları + deprem özeti kabuğu
+│   │   │       ├── EarthquakeSummary.tsx  # Sayı, dağılım, en büyük/en yeni
+│   │   │       ├── RightPanel.tsx         # Sağ panel kabuğu (akordeon)
+│   │   │       ├── BriefingPanel.tsx      # AI brifing
+│   │   │       ├── WatchlistPanel.tsx     # Kural oluşturma
+│   │   │       ├── PushSettings.tsx       # Arka plan bildirimi aboneliği
+│   │   │       ├── FinancePanel.tsx       # Döviz + kripto
+│   │   │       └── NewsPanel.tsx          # BBC haberleri
+│   │   ├── hooks/                   # useEarthquakes, useTle, useFires, useWeather,
+│   │   │                            #   useOutages, useFlights, useBriefing,
+│   │   │                            #   useFinance, useNews, usePushSubscription
+│   │   ├── layers/                  # earthquakes, satellites, fires, weather, outages, flights
+│   │   ├── lib/
+│   │   │   ├── camera.ts            # flyTo köprüsü (Cesium import ETMEZ)
+│   │   │   ├── markers.ts           # canvas dairesel işaretçi üreteci
+│   │   │   ├── device.ts            # zayıf cihaz tespiti (saf)
+│   │   │   ├── watchlist.ts         # kural mantığı (saf, test edilebilir)
+│   │   │   ├── push-client.ts       # Web Push abonelik
+│   │   │   ├── pwa.ts               # service worker kaydı (yalnız production)
+│   │   │   └── time.ts              # göreli zaman biçimleme
+│   │   ├── i18n/                    # index.ts + locales/{tr,en}.json
+│   │   ├── services/api.ts          # API istemcisi + tipler
+│   │   ├── stores/
+│   │   │   ├── appStore.ts          # altlık, görünüm, katmanlar, timeWindow, seçim + BASEMAP_ATTRIBUTION
+│   │   │   └── watchlistStore.ts    # kurallar + seen (zustand persist)
+│   │   └── index.css                # Tema (@theme bloğu)
+│   ├── tests/                       # watchlist, device, contrast, lighthouse-notes
+│   ├── scripts/copy-cesium.mjs      # Cesium statiklerini public/ altına kopyalar + budar
+│   └── vite.config.ts
 ├── workers/api/
 │   ├── src/
-│   │   ├── index.ts                # Router + 5 uç nokta
-│   │   ├── cache.ts                # KV önbellek (ctx.waitUntil, bozuk kayıt kurtarma)
-│   │   ├── http.ts                 # JSON zarfları + CORS
-│   │   └── providers/              # usgs, celestrak, finance, news
-│   └── wrangler.toml               # KV binding, ortam
-├── .github/workflows/deploy.yml    # GitHub Actions → Pages
-├── PROJE_DOKUMANI.md               # ← bu dosya
-├── PLAN.md                         # Faz planı ve kararlar
-├── DEPLOY.md                       # Yayın rehberi (adım adım)
-└── README.md                       # Kısa tanıtım + kurulum
+│   │   ├── index.ts                 # 13 rota + scheduled() cron + OUT_OF_SCOPE (410)
+│   │   ├── cache.ts                 # KV önbellek (ctx.waitUntil, bozuk kayıt kurtarma)
+│   │   ├── http.ts                  # JSON zarfları + CORS
+│   │   ├── lib/
+│   │   │   ├── cache-window.ts      # KV kota koruması (aylık pencere)
+│   │   │   ├── push.ts              # RFC 8291/8188/8292 — sıfır bağımlılık
+│   │   │   ├── push-store.ts        # abonelikler (tek KV anahtarı)
+│   │   │   ├── push-cron.ts         # cron mantığı (fetcher dışarıdan enjekte)
+│   │   │   ├── watch-rules.ts       # bölge/eşik eşleştirme
+│   │   │   └── outage-country.ts    # Radar ülke kodu (ASN yedeği)
+│   │   └── providers/               # usgs, celestrak, finance, news, fires, weather, radar, briefing, flights
+│   ├── tests/                       # cache-window, briefing, radar, push-crypto, push-cron
+│   └── wrangler.toml                # KV + [ai] binding, cron, ortam
+├── .github/workflows/deploy.yml     # GitHub Actions → Pages
+├── PROJE_DOKUMANI.md                # ← bu dosya
+├── OTURUM_DEVRAN.md                 # Yeni oturum için devir notu
+├── PLAN.md                          # Tarihsel plan kaydı
+├── DEPLOY.md                        # Yayın rehberi
+├── LICENSE                          # MIT
+└── README.md                        # Kısa tanıtım + kurulum
 ```
 
 ---
@@ -249,7 +278,10 @@ Hata yanıtı:
 | `GET /api/layers/flights` | `bbox`, `limit` | — | ❌ `503` — kaynak erişilemiyor (§11.1) |
 | `GET /api/layers/outages` | — | 1 sa (+ ülke konumu 7 gün) | ✅ çalışıyor (Cloudflare Radar) |
 | `GET /api/briefing` | `lang=tr\|en` | 30 dk | ✅ çalışıyor (Workers AI) |
-| `POST /api/query` | — | — | ❌ Faz 4b |
+| `GET /api/push/key` | — | — | ✅ VAPID açık anahtarı |
+| `POST /api/push/subscribe` | gövde: abonelik + kurallar | — | ✅ |
+| `POST /api/push/unsubscribe` | gövde: `endpoint` | — | ✅ |
+| `POST /api/query` | — | — | ❌ `410` — kapsam dışı (serbest soruda uydurma riski) |
 
 ### Deprem eşiği kuralı (önemli)
 
@@ -270,7 +302,8 @@ Kullanıcıya panelde "M3.0+ ve üzeri gösteriliyor" notu çıkar — **gizli v
 
 ### 8.1 3D Dünya
 - Cesium küre, sürükle-döndür, tekerlek-yakınlaş
-- Üç harita altlığı: **Sokak (OSM, varsayılan)** / Uydu (Esri) / Koyu (Esri Dark Gray + etiket)
+- **Dört** harita altlığı: **Sokak (OSM, varsayılan)** / Uydu (Esri World Imagery) / **Sentinel-2 cloudless 2024** / Koyu (Esri Dark Gray + etiket)
+- Atıf metni `BASEMAP_ATTRIBUTION` sabitinden yazılır (Cesium kendi kredi DOM'unu temizliyor)
 - Gece/gündüz aydınlatması **kapalı** (gece tarafı tamamen karanlık oluyordu)
 - Sadece değişince çizim (`requestRenderMode`) → fan/CPU dostu
 - İmleç koordinatı sol altta canlı gösterilir
@@ -358,10 +391,10 @@ Sağ üstte yüzer kart:
 | **2d** | `/api/earthquakes` 500 hatası + cache onarımı | 1 Ara | ✅ |
 | **Deploy** | GitHub Pages + Cloudflare Workers canlıya alma | 3 Ara | ✅ |
 | **2e** | Canlıda harita düzeltmeleri (CARTO, aydınlatma, renderError, kod bölme) | 3-4 Ara | ✅ |
-| **3** | Uçuş / yangın / hava / internet kesintisi katmanları | — | ⏳ sırada |
-| **4** | AI brifing + doğal dil sorgu | — | ⏳ |
-| **5** | Watchlist + PWA | — | ⏳ |
-| **6** | Cila: Lighthouse, erişilebilirlik, code-splitting ince ayar | — | ⏳ |
+| **3** | Ek veri katmanları: yangın, hava, internet kesintisi (uçuş: kaynak erişilemiyor) | 4–6 Ara | ✅ |
+| **4** | AI brifing (Cloudflare Workers AI, `llama-3.3-70b`); doğal dil sorgu kapsam dışı | 6 Ara | ✅ |
+| **5** | İzleme listesi + PWA + Web Push arka plan bildirimi (10 dk cron) | 9–10 Ara | ✅ |
+| **6** | Cila: Lighthouse, erişilebilirlik, Cesium budaması, mobil tablo görünümü | 9–11 Ara | ✅ |
 
 ---
 
@@ -429,11 +462,11 @@ Bu bölüm projenin gerçek mühendislik geçmişidir — her biri üretimde gö
 | 2 | **Tiangong uydusu yok** | CelesTrak, Cloudflare IP'lerinden 25 sn timeout | Ücretsiz yedek kaynak bulunamadı. Panel yalnızca erişilebilen uyduları listeliyor |
 | 3 | **TLE ilk isteği 60-70 sn** | CelesTrak timeout + yedek zinciri | Sonraki istekler 0.4 sn (cache). İyileştirme: zamanlanmış ön-ısıtma (cron) |
 | 4 | **Uçuş katmanı erişilemiyor** | Ücretsiz ADS-B kaynaklarının tamamı Cloudflare Worker'lardan engelli | Aşağıdaki tabloya bakın. Katman "ERİŞİLEMİYOR" olarak işaretlendi, API açık `503` dönüyor |
-| 5 | Recharts kurulu ama kullanılmıyor | Gereksiz bağımlılık (~150 KB) | Faz 4'te grafik için kullanılacak ya da kaldırılacak |
-| 6 | `apps/web/README.md` Vite şablonu | Kafa karıştırıcı | Silinecek |
-| 7 | Lisans belirtilmemiş | Belirsizlik | Karar bekliyor (MIT önerilir) |
+| 5 | ~~Recharts~~ → **çözüldü** | Gereksiz bağımlılık (~150 KB) | 9 Aralık'ta kaldırıldı |
+| 6 | ~~`apps/web/README.md` Vite şablonu~~ → **çözüldü** | Kafa karıştırıcı | Silindi |
+| 7 | ~~Lisans belirtilmemiş~~ → **çözüldü** | Belirsizlik | MIT eklendi (9 Aralık) |
 | 8 | Headless test ölçümleri yanıltıcı | Ağ yavaşlığı gerçek kullanıcıyı yansıtmıyor | Gerçek tarayıcıda doğrulama tercih ediliyor |
-| 9 | KV ücretsiz planı günde 1.000 yazma | Yoğun trafikte sınır | TTL'ler uzun tutuldu; gerekirse artırılır |
+| 9 | KV ücretsiz planı günde 1.000 yazma | Yoğun trafikte sınır | TTL'ler uzun tutuldu; 10 dk cron ≈ 144 yazma/gün (%14) |
 
 ### 11.1 Uçuş verisi: kaynak erişim testi (4-5 Ara 2026)
 
@@ -462,9 +495,9 @@ Tek bir teşhis uç noktası (`/api/_probe`) ile **Cloudflare ağından** test e
 
 ---
 
-## 12. Kalan İşler (Yol Haritası)
+## 12. Faz 3–6 Kayıtları (Gerçekleşen)
 
-### Faz 3 — Ek Veri Katmanları ✅ (kısmi tamam)
+### Faz 3 — Ek Veri Katmanları ✅ (uçuş hariç tamam)
 **Harcanan: ~3 saat**
 
 | Katman | Kaynak | Anahtar | Durum |
@@ -501,28 +534,43 @@ Token `CLOUDFLARE_RADAR_TOKEN` olarak **wrangler secret** ile saklanır; `.dev.v
 yerel geliştirme içindir ve `.gitignore`'dadır (bu oturumda eklendi — öncesinde
 listede yoktu).
 
-### Faz 4 — AI Brifing + Doğal Dil Sorgu
-**Tahmini: 2 saat**
-- Groq API (ücretsiz tier), `llama-3.3-70b`
-- `/api/briefing?region=tr&lang=tr` → saatlik özet
-- `POST /api/query { q, lang }` → **doğrulanmış filtre nesnesi** döner (serbest metin değil)
-- LLM halüsinasyonu veri katmanına sızamaz — sadece bilinen parametreleri doldurur
-- Arayüzde brifing paneli + sorgu çubuğu
+### Faz 4 — AI Brifing ✅ (doğal dil sorgu bilinçli olarak yapılmadı)
+**Gerçekleşen (6 Aralık): API 0.6.0**
+- Sağlayıcı: **Cloudflare Workers AI**, model `@cf/meta/llama-3.3-70b-instruct-fp8-fast`.
+  Ayrı hesap/anahtar yok — `wrangler.toml` içindeki `[ai]` binding'i yeterli.
+  Ücretsiz katman günde 10.000 neuron; bir brifing ~50-90 neuron → günde 100+ brifing.
+- `GET /api/briefing?lang=tr|en` → 30 dk KV cache.
+- **Girdi istatistiktir, ham kayıt değil.** `buildSnapshot()` deprem (sayı, magnitüd kovaları,
+  en büyük/en yeni, ortalama derinlik), yangın, kesinti, hava özetini düz metne çevirir.
+- **"Uydurma yok" ilkesi iki katmanda:** (a) sistem isteminde "verilmeyen sayı/olay/tahmin
+  uydurma, veri yoksa o konuda yorum yapma" kuralı; (b) veri boşsa satır hiç yazılmıyor.
+  13 test bu davranışı doğruluyor (`tests/briefing.test.mjs`).
+- `POST /api/query` → **410 Gone** + `kind: 'out-of-scope'` + gerekçe. Serbest soruda modele
+  ham kayıt vermek gerektiği, bunun da uydurma riskini artırdığı için ilke ile çeliştiği
+  gerekçe olarak dönüyor; alternatif olarak `/api/briefing` öneriliyor.
+- Arayüzde brifing paneli (TR/EN), sorgu çubuğu **yok**.
 
-### Faz 5 — Watchlist + PWA
-**Tahmini: 1 saat**
-- Kural oluşturma: bölge (bbox) + eşik (minmag)
-- `localStorage`'da saklama
-- Notification API ile tarayıcı bildirimi
-- Service worker + manifest → "Ana ekrana ekle"
+### Faz 5 — İzleme Listesi + PWA + Web Push ✅
+**Gerçekleşen (9-10 Aralık)**
+- Kural oluşturma: bölge (bbox) + eşik (minmag); `watchlistStore` (zustand `persist`) ile `localStorage`.
+- Kural değerlendirme saf fonksiyon olarak ayrıldı (`lib/watchlist.ts`, 15 test) — tarayıcı
+  açıkken eşleşme anında toast + masaüstü bildirimi.
+- **Arka plan bildirimi:** Web Push (RFC 8291 şifreleme, RFC 8188 aes128gcm, RFC 8292 VAPID)
+  sıfır bağımlılıkla `workers/api/src/lib/push.ts` içinde. 10 dakikada bir cron
+  (`scheduled()`) kuralları değerlendirir, eşleşen varsa push gönderir → **tarayıcı kapalıyken de çalışır**.
+- Abonelikler tek KV anahtarında tutulur (`push-store.ts`); 404/410 dönen abonelik silinir.
+- PWA: manifest + service worker, `/api/*` önbelleklenmez.
 
-### Faz 6 — Cila
-**Tahmini: 2 saat**
-- Cesium'u tembel yükleme (ilk yükleme 20 sn altına)
-- Lighthouse ≥ 85
-- Erişilebilirlik (klavye, ARIA)
-- Mobil responsive ince ayar
-- `apps/web/README.md` temizliği, lisans kararı
+### Faz 6 — Cila ✅
+**Gerçekleşen (9-11 Aralık)**
+- Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** (Fast 3G).
+- Lighthouse (GPU'lu Chrome): masaüstü a11y 100 / BP 100 / SEO 100 / perf 74;
+  **mobil perf 100** (LCP 1,2 sn).
+- Erişilebilirlik: odak halkaları, başlık hiyerarşisi, 13/13 kontrast çifti AA,
+  ekran okuyucu için **tablo görünümü** (`TablePanel.tsx`).
+- Cesium statik varlıkları `scripts/copy-cesium.mjs` içindeki `EXCLUDE` listesiyle budandı:
+  **6,72 MB → 3,19 MB (−%53)**.
+- `apps/web/README.md` silindi, MIT lisansı eklendi, Recharts kaldırıldı, action sürümleri güncellendi.
 
 ---
 
@@ -708,6 +756,8 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 4 Ara 2026 | Kod bölme + OSM varsayılan + yükleme göstergesi |
 | 4 Ara 2026 | Cross-request promise hatası düzeltildi, bu doküman yazıldı |
 | 4-5 Ara 2026 | **Faz 3 başladı:** yangın (NASA EONET) + hava durumu (Open-Meteo) katmanları canlıda |
+| 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
+| 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
 | 6 Ara 2026 | Performans: tembel yükleme, skybox/terrain kapalı, ilk içerik 27→2.2 sn |
 | 6 Ara 2026 | **Faz 3 tamamlandı:** internet kesintileri (Cloudflare Radar) katmanı canlıda; API 0.5.0 |
 | 6 Ara 2026 | Tüm katman işaretçileri pürüzsüz daireye çevrildi (Cesium `point` → canvas billboard) |
@@ -720,9 +770,8 @@ Bu repoda **iki ayrı proje** var, karıştırılmamalı:
 | 10 Ara 2026 | **Cesium budaması ikinci tur:** 3.65 → 3.19 MB (toplam 6.72'den −%53) |
 | 10 Ara 2026 | **Mobil performans:** zayıf cihazda Cesium hiç inmiyor → Lighthouse **100** (56'dan), LCP 8.4 → 1.2 s |
 | 11 Ara 2026 | **Sentinel-2 cloudless 2024** altlığı eklendi (4. seçenek) + zorunlu atıflar her altlıkta görünür |
-| 5 Ara 2026 | Yangın detay kartı (dönüm → futbol sahası karşılaştırması, kaynak linki, seçim vurgusu) |
-| 5 Ara 2026 | Uçuş katmanı: 4 kaynak + 4 proxy denendi, hepsi Cloudflare ağından engelli → dürüst `503` |
-| 5 Ara 2026 | **Performans:** Cesium tembel yükleme + tree-shaking → ilk boya 27 sn → **2.2 sn** |
+| 11 Ara 2026 | Paneller her zaman açılabilir hale getirildi (dar ekranda akordeon) — kritik kullanılabilirlik hatası |
+| 11 Ara 2026 | Doküman senkronu: künye/faz tablosu/API tablosu güncellendi, `PLAN.md` tarihsel kayda dönüştürüldü |
 
 ---
 
