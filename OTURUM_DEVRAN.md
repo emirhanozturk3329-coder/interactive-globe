@@ -18,7 +18,7 @@ izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
 
 **Sıradaki iş:** **Kod tarafında zorunlu iş yok** (platform tamam ve canlı).
 Kalan işler:
-1. **Tez metni yazımı** — iskelet hazır (`TEZ.md`), yazım **kullanıcı "başla" diyene kadar başlamaz**
+1. **Tez metni yazımı** — iskelet hazır (`TEZ.md`), yazım **kullanıcı açık talimat verene kadar başlamaz**
 2. Gerçek cihazda push bildirimi testi (kullanıcı yapar)
 
 > İsteğe bağlı kod işleri (kimse istemedi, sadece kayıtlı): uçuş katmanını açmak
@@ -46,7 +46,7 @@ Kalan işler:
 |---|---|
 | **Site linki** | Her işlemden sonra site linki verilir |
 | **Kod değişikliğinden önce sor** | Arayüz/kod isteği gelirse önce plan + onay, sonra uygula |
-| **Tez yazımı** | Metin yazımı **açık "başla" komutu olmadan başlamaz** |
+| **Tez yazımı** | Metin yazımı **açık talimat olmadan başlamaz** ("başla", "tez yaz", "devam et" hepsi geçerli). Talimat gelince **hangi bölümden** başlanacağı sorulur |
 | **Uydurma metrik yok** | Ölçülmemiş hiçbir sayı yazılmaz (FPS, GPU %, mm²). Ölçüm dalgalıysa **aralık** verilir |
 | **Türkçe** | Arayüz TR varsayılan; tez Türkçe. Kullanıcıya Türkçe yanıt |
 | **Sadelik** | İstenmeyen özellik/soyutlama eklenmez; gereksiz refactor yapılmaz |
@@ -160,8 +160,16 @@ Gerçekleme → Bulgular/Tartışma → Sonuç → Kaynaklar → Ekler
 **Yazım komutu geldiğinde izlenecek yol:**
 1. `TEZ.md`'yi bölüm bölüm doldur, **her bölüm sonunda durup kullanıcıya göster**
 2. Bitince `python tools/md2docx.py TEZ.md TEZ.docx`
-3. `[[...]]` ile işaretli alanlar kullanıcı girdisi bekliyor: üniversite, danışman, öğrenci no, **kaynakça**
-4. Kaynakça henüz toplanmadı — literatür eklenmesi gerekir (CesiumJS, Workers/KV/AI, RFC 8291/8188/8292, WCAG 2.1)
+3. Aşağıdaki `[[...]]` alanları kullanıcı girdisi bekliyor
+
+**Kullanıcıdan istenecek alanlar (21 benzersiz, `TEZ.md` içinde `[[...]]`):**
+
+| Grup | Alanlar |
+|---|---|
+| **Künye** | Üniversite/fakülte/bölüm · Tez başlığı · Öğrenci adı + numara · Danışman · Teslim tarihi · Jüri üyeleri |
+| **Kaynakça** (en çok eksik) | CesiumJS/WGS84-ECEF · Cloudflare Workers/KV · cache-aside deseni · LLM halüsinasyon literatürü (2 kaynak) · RFC 8291/8188/8292 · WCAG 2.1 · literatürdeki boşluk (2-3 kaynak) |
+| **İçerik üretimi** | Karşılaştırma tablosu (platform × katman × zaman × erişilebilirlik × maliyet) · ADR gerekçeleri · Şekil 1 çizimi · test çıktısı görüntüsü · hata vakaları paragrafları |
+| **İsteğe bağlı** | Kullanıcı testi (SUS/UEQ) — şu an yok, jüri isterse eklenir |
 
 ---
 
@@ -348,7 +356,7 @@ npm --prefix $dir install puppeteer-core
 
 | # | Not |
 |---|---|
-| 1 | **Cesium indirilirken küre hazır olana ~30 sn** (masaüstü, soğuk önbellek) — Cesium chunk 1,14 MB gzip. Lighthouse LCP bundan farklı ölçer: iskelet 0,5 s'de görünür, küre sonradan gelir. Mobilde bu bekleme yok (tablo açılır). |
+| 1 | **Küre hazır olması masaüstünde yavaş** — ölçüm (Fast 3G): iskelet FCP **2,2 sn**, "harita hazır" **~35 sn**. Gerçek hızlı bağlantıda daha kısa. Lighthouse metrikleri (FCP 0,5 s / LCP 2,1 s) farklı şeyi ölçer; ikisi karıştırılmamalı. Mobilde bu bekleme yok (tablo açılır). |
 | 2 | **TLE ilk isteği 60-70 sn** — CelesTrak timeout + yedek zinciri. Sonrakiler cache. |
 | 3 | **Tiangong aralıklı** — CelesTrak 522 döndüğünde yok. ISS'in yedeği var, Tiangong'un yok. |
 | 4 | **Kesinti işaretçileri ülke merkezinde** — Radar koordinat vermiyor, sadece ülke kodu. |
@@ -362,13 +370,13 @@ npm --prefix $dir install puppeteer-core
 
 ## 🎯 SIRADAKİ İŞLER
 
-| # | İş | Not |
-|---|---|---|
-| **1** | **Tez metni yazımı** | İskelet `TEZ.md`'de hazır. **Kullanıcı "başla" diyene kadar başlama.** Bölüm bölüm yaz, her bölümde dur |
-| **2** | `TEZ.md` içindeki `[[...]]` alanları | Üniversite, danışman, öğrenci no, **kaynakça** |
-| 3 | Gerçek cihazda push testi | Kullanıcı yapar: sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver |
-| 4 | Lighthouse figürünü tazele | Rapor `figs/fig-10/11`; perf dalgalı olduğu için tezde aralık kullan |
-| 5 | Uçuş katmanı | Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
+| # | İş | Tür | Not |
+|---|---|---|---|
+| **1** | **Tez metni yazımı** | **Zorunlu sıradaki iş** | İskelet `TEZ.md`'de hazır. **Kullanıcı açık talimat verene kadar başlama.** Bölüm bölüm yaz, her bölümde dur |
+| **2** | `TEZ.md` içindeki `[[...]]` alanları | Kullanıcı girdisi | Üniversite, danışman, öğrenci no, **kaynakça** |
+| 3 | Gerçek cihazda push testi | Kullanıcı yapar | Sağ panel → izleme listesi → kural → ARKA PLAN BİLDİRİMİ → izin ver |
+| 4 | Lighthouse figürünü tazele | **İsteğe bağlı** | Talep olmadan yapılmaz. Rapor `figs/fig-10/11`; perf dalgalı olduğu için tezde aralık kullan |
+| 5 | Uçuş katmanı | **İsteğe bağlı** | Talep olmadan yapılmaz. Kaynaklar açılırsa `FLIGHTS_ENABLED = true` |
 
 ---
 
@@ -386,7 +394,7 @@ npm --prefix $dir install puppeteer-core
 | **Boyut iddiaları düzeltildi** | "3,19 MB" → **4,91 MB** (IAU geri geldiği için). 4 dosyada güncellendi |
 | **`typecheck` tuzağı belgelendi** | `apps/web`'de script yok; tip kontrolü `build` içinde. Devran dosyası yanlış yönlendiriyordu |
 
-**Commit'ler:** `7ec2575` (tez iskeleti + figürler) → `e738b47` (IAU + sourcemap fix) → `eb1c902` (Lighthouse figürleri + ölçüm tabloları)
+**Commit'ler (bu oturum):** `7ec2575` (tez iskeleti + figürler) → `e738b47` (IAU + sourcemap fix) → `eb1c902` (Lighthouse figürleri + ölçüm tabloları) → `1535384` (devran + AGENTS.md) → `4302110` (sabit hash kaldırıldı)
 
 ---
 
