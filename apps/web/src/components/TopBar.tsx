@@ -66,7 +66,7 @@ export function TopBar() {
         gidiyordu ve geri açmanın yolu YOKTU. Dar ekranda paneller kapalı
         başladığı için katman listesi tamamen erişilemez oluyordu.
       */}
-      <div role="group" aria-label={t('panels.toggleLabel')} className="flex items-center gap-1">
+      <div role="group" aria-label={t('panels.toggleLabel')} className="flex shrink-0 items-center gap-1">
         <button
           type="button"
           onClick={() => togglePanel('leftPanel')}
@@ -100,6 +100,41 @@ export function TopBar() {
             <path d="M10.5 2.5v11" />
           </svg>
         </button>
+      </div>
+
+      {/*
+        Tema geçişi — mevcut HARİTA/TABLO ve dil gruplarıyla aynı desen
+        (iki düğme + aria-pressed); tek düğmeli varyantta basılı durumun ne
+        anlama geldiği belirsiz kalıyordu.
+
+        NEDEN BURADA, sağ grupta DEĞİL: 390 px'te sağ grup (API durumu +
+        HARİTA/TABLO + altlık + dil) zaten doluydu; tema 50 px daha ekleyince
+        üst çubuk taşıyor (ölçüldü: scrollWidth 653 / clientWidth 390) ve şalter
+        ekran dışında kalıyordu. Panel düğmelerinin yanında dar ekranda yer var.
+        Dar ekranda yalnız ikon görünür; aria-label tam metni taşır.
+      */}
+      <div
+        role="group"
+        aria-label={t('theme.label')}
+        className="flex shrink-0 overflow-hidden rounded border border-border"
+      >
+        {(['night', 'day'] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => setTheme(mode)}
+            aria-pressed={theme === mode}
+            aria-label={t(`theme.${mode}`)}
+            title={t(`theme.${mode}`)}
+            className={`grid min-h-6 min-w-6 place-items-center px-1 text-[11px] transition-colors ${
+              theme === mode
+                ? 'bg-accent-soft text-accent'
+                : 'text-text-dim hover:text-text'
+            }`}
+          >
+            <span aria-hidden="true">{mode === 'night' ? '☾' : '☀'}</span>
+          </button>
+        ))}
       </div>
 
       <nav className="ml-1 hidden items-center gap-1 md:flex">
@@ -156,35 +191,6 @@ export function TopBar() {
             <option value="street">{t('basemap.street')}</option>
           </select>
         </label>
-
-        {/* Tema geçişi — mevcut HARİTA/TABLO ve dil gruplarıyla aynı desen.
-            İki düğme + aria-pressed: tek düğmeli varyantta basılı durumun ne
-            anlama geldiği belirsiz kalıyordu. */}
-        <div
-          role="group"
-          aria-label={t('theme.label')}
-          className="flex overflow-hidden rounded border border-border"
-        >
-          {(['night', 'day'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setTheme(mode)}
-              aria-pressed={theme === mode}
-              aria-label={t(`theme.${mode}`)}
-              title={t(`theme.${mode}`)}
-              className={`min-h-6 px-2 py-1 text-[11px] transition-colors ${
-                theme === mode
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-text-dim hover:text-text'
-              }`}
-            >
-              {/* Dar ekranda yalnız ikon; aria-label tam metni taşıyor. */}
-              <span aria-hidden="true">{mode === 'night' ? '☾' : '☀'}</span>
-              <span className="ml-1 hidden sm:inline">{t(`theme.${mode}`)}</span>
-            </button>
-          ))}
-        </div>
 
         <div className="flex overflow-hidden rounded border border-border">
           {SUPPORTED_LANGS.map((lng) => (

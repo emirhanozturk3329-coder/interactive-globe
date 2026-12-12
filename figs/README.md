@@ -3,7 +3,8 @@
 Tüm ekran görüntüleri **canlı siteden** alınmıştır (kurgu/örnek veri yok):
 
 **Kaynak:** https://emirhanozturk3329-coder.github.io/interactive-globe/
-**Tarih:** 11 Aralık 2026, TR arayüz
+**Tarih:** 11 Aralık 2026 (masaüstü gece + Lighthouse, 12 Aralık'ta tema paletiyle
+yenilendi), TR arayüz
 **Tarayıcı:** Chrome (headless), 1600×1000 masaüstü / 390×844 mobil
 **Veri:** API'den canlı — o an 46 deprem, 28 yangın, M5,2 en büyük
 
@@ -20,6 +21,15 @@ Tüm ekran görüntüleri **canlı siteden** alınmıştır (kurgu/örnek veri y
 | `fig-09-mobil-harita.png` | Mobil: HARİTA dokunuşundan sonra 3B küre (tek dokunuş uzakta) | Şekil 9 |
 | `fig-10-lighthouse-masaustu.png` | Lighthouse masaüstü: perf 85, a11y/BP/SEO 100 | Şekil 10 |
 | `fig-11-lighthouse-mobil.png` | Lighthouse mobil: **100/100/100/100** | Şekil 11 |
+| `fig-12-gunduz-harita.png` | **Gündüz teması** masaüstü: kâğıt zemin, petrol vurgu, küre koyu | Şekil 12 |
+| `fig-13-gunduz-mobil-tablo.png` | Gündüz teması, mobil tablo görünümü | Şekil 13 |
+| `fig-14-gunduz-mobil-harita.png` | Gündüz teması, mobil harita | Şekil 14 |
+| `fig-15-gece-mobil-harita.png` | Gece teması (yeni palet), mobil harita | Şekil 15 |
+
+> **Tema figürleri (12–15):** "arayüz aynı veri kümesini iki görsel modda sunar"
+> iddiasını kanıtlar. İkisi de aynı build/aynı veri; yalnız `data-theme` farklı.
+> Küre ve uzay zemininin **her iki temada da koyu** kaldığına dikkat: veri yüzeyi
+> temadan bağımsız, yalnız arayüz kabuğu değişiyor.
 
 > **Not:** `fig-08` ve `fig-09` birlikte "mobil veri önce mimarisi" iddiasını kanıtlar.
 > Aynı cihazda ilk açılışta tablo, dokunuştan sonra harita geliyor.
