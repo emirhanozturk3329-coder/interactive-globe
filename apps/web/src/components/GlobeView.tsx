@@ -116,17 +116,17 @@ function createCreditContainer(): HTMLElement {
 }
 
 /**
- * Sahne arka planı — tema token'ından (`--color-bg`) okunur.
+ * Sahne arka planı — kürenin arkasındaki uzay.
  *
- * Neden CSS'ten: palet tek kaynakta (index.css) durur; burada hex kopyalanırsa
- * tema değişince Cesium zemini eski renkte kalır.
+ * Neden sabit: burası haritanın kendisi değil, uzay. Gündüz temasında krem
+ * yapılınca "dünya kâğıda yapıştırılmış" değil "bozuk" görünüyordu. Arayüz
+ * kabuğu tema ile değişir, veri yüzeyi (uzay + küre) koyu kalır.
+ *
+ * Neden CSS değişkeni DEĞİL: tema değişiminde DOM'a `data-theme` yazılması ile
+ * bu efektin çalışması arasında sıra garantisi yok (React çocuk efektleri
+ * ebeveynden önce çalışır) → bir adım geriden renk okunuyordu.
  */
-function sceneBackgroundColor(): Color {
-  const hex =
-    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim() ||
-    '#0b0b0b'
-  return Color.fromCssColorString(hex)
-}
+const SCENE_BACKGROUND = '#0b0b0b'
 
 export function GlobeView() {
   const { t } = useTranslation()
@@ -165,16 +165,6 @@ export function GlobeView() {
   const flightVisible = useAppStore((s) => s.layers.flights)
   const outageVisible = useAppStore((s) => s.layers.outages)
   const isLive = useAppStore((s) => s.timeWindow.live)
-  const theme = useAppStore((s) => s.theme)
-
-  // Sahne arka planı tema değişince güncellenmeli: requestRenderMode açıkken
-  // kendiliğinden yeniden çizilmez.
-  useEffect(() => {
-    const viewer = viewerRef.current
-    if (!viewer || viewer.isDestroyed()) return
-    viewer.scene.backgroundColor = sceneBackgroundColor()
-    viewer.scene.requestRender()
-  }, [theme])
 
   // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
   // geçmiş tarihe gitmek konumu ve yörünge izini anlamsızlaştırır.
@@ -244,8 +234,8 @@ export function GlobeView() {
     // her zaman aydinlik gorunum daha dogru.
     viewer.scene.globe.enableLighting = false
     viewer.scene.globe.showGroundAtmosphere = true
-    // Tema arka planı CSS'ten okunur (palet tek kaynak: index.css).
-    viewer.scene.backgroundColor = sceneBackgroundColor()
+    // Uzay zemini: arayüz temasından bağımsız, her zaman koyu.
+    viewer.scene.backgroundColor = Color.fromCssColorString(SCENE_BACKGROUND)
 
     // ÖNEMLİ: derinlik testi kapalıyken kürenin *arkasındaki* noktalar önden görünür;
     // yakınlaştıkça ufukta kayıyor gibi görünürler. Açınca noktalar gerçek yerlerine kilitlenir.

@@ -195,7 +195,8 @@ Bileşenlerdeki `bg-surface`, `text-dim` gibi sınıflar **değişmeden** çalı
 
 ### 5.2 Durum
 `appStore`'a `theme: 'night' | 'day'` + `setTheme` eklenir; `partialize`'a girer.
-`setTheme` hem store'u hem `document.documentElement.dataset.theme`'i yazar.
+Store tek doğruluk kaynağıdır; `<html data-theme>` yalnızca `App.tsx`'teki bir
+efektle yazılır (setTheme DOM'a dokunmaz).
 
 **İlk boyamadan önce uygulama (FOUC önlemi).** `index.html` içine, CSS'ten **önce**
 çalışan küçük bir satır içi betik eklenir:
@@ -226,21 +227,30 @@ Bugün `index.html:7` `<meta name="color-scheme" content="dark">` sabit. Bu, yer
 Yerine CSS'e yazılır:
 
 ```css
-:root { color-scheme: dark; }
+html { color-scheme: dark; }   /* html, :root DEĞİL — bkz. aşağıdaki not */
 [data-theme='day'] { color-scheme: light; }
 ```
+
+> **Tuzak (denetimde yakalandı):** ilk sürüm `:root { color-scheme: dark }` idi.
+> `:root` ile `[data-theme='day']` **aynı özgüllükte** (0,1,0) ve ikisi de katmansız
+> olduğu için kazananı yalnızca kaynak sırası belirler — `:root` sonra yazıldığından
+> gündüz modunda **koyu kazanıyordu**. `html` seçicisinin özgüllüğü (0,0,1) daha
+> düşük olduğu için gündüz bloğu sıradan bağımsız kazanır.
+> Kilit: `tests/color-scheme.test.mjs` (cascade'i özgüllük + sıra ile modeller).
 
 Böylece `TopBar.tsx:143`'teki altlık `<select>` açılır listesi gündüz modunda açık
 renkte açılır — ekran görüntüsünde "yarı koyu yarı açık" görünmez.
 
 ### 5.3 Cesium arka planı
-`GlobeView.tsx:224` sabit hex yerine CSS değişkenini okur:
+`GlobeView.tsx` sahne zeminini sabit `#0b0b0b` kullanır (`SCENE_BACKGROUND`).
+Kürenin arkası **uzaydır**, arayüz kabuğu değil: gündüz temasında krem yapılınca
+"bozuk" görünüyor. Küre/atmosfer her iki temada da koyu kalır.
 
-```ts
-getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim()
-```
-
-Tema değişince `requestRender()` çağrılır. Küre/atmosfer **koyu kalır** (veri yüzeyi).
+> **Tuzak:** ilk uygulamada zemin `--color-bg` değişkeninden okunuyordu. React'te
+> **çocuk efektleri ebeveynden önce** çalıştığı için `data-theme` DOM'a yazılmadan
+> önce değişken okunuyor, renk **bir adım geriden** geliyordu (gündüzden geceye
+> geçince krem kalıyordu). Sabit değer bu sınıf hatayı tamamen kaldırır.
+> Düzeltme: kullanıcı geri bildirimi (12 Aralık), canlı öncesi.
 
 ### 5.4 Zaman çubuğu kaydırıcısı
 `TimelineBar.tsx:74` içindeki sabit `rgba(47,212,196,0.18)` gölgesi `index.css`'e
