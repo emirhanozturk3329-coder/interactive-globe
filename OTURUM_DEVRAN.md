@@ -14,9 +14,11 @@
 
 **Proje:** Interactive Globe — 3D dünya üzerinde canlı veri katmanları
 (deprem, uydu, yangın, hava, internet kesintisi, piyasa, haber) + AI brifing +
-izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü.
+izleme listesi + arka plan bildirimi + erişilebilir tablo görünümü
++ **gece/gündüz teması**.
 
 **Durum:** Canlıda, çalışıyor. **Tüm planlı fazlar (0–6) bitti. Maliyet 0 TL.** API `0.6.0`.
+Tema işi (12 Aralık) canlıya alındı: 34 kontrast çifti, axe 0 ihlal.
 
 **Sıradaki iş:** **Kod tarafında zorunlu iş yok** (platform tamam ve canlı).
 Kalan işler:
@@ -72,6 +74,7 @@ Kalan işler:
 | İzleme listesi | Bölge + eşik kuralı, toast + masaüstü bildirimi |
 | **Arka plan bildirimi** | **Web Push + 10 dk cron — tarayıcı kapalıyken de çalışır** |
 | Erişilebilir tablo | Ekran okuyucu için HTML tabloları, "Haritada göster" |
+| **Gece/gündüz teması** | Üst çubukta ☾/☀ şalteri; seçim kalıcı, ilk kare doğru (FOUC yok) |
 | PWA | Kurulabilir, service worker, /api önbelleklenmez |
 | TR/EN | localStorage'da saklanır |
 
@@ -106,11 +109,11 @@ Masaüstü: FCP 0,5 s · LCP 2,1 s · TBT 250–430 ms · CLS 0,016
 > **Neden mobil masaüstünden yüksek:** Zayıf cihazda Cesium (1,14 MB gzip)
 > **hiç indirilmiyor**; veri tablosu açılıyor. 3D tek dokunuş uzakta (HARİTA düğmesi).
 
-### Testler — 75 toplam (+13 kontrast çifti)
+### Testler — 75 toplam (+34 kontrast çifti, +2 saf yardımcı testi)
 
 ```powershell
 cd workers/api; npm test    # 51 test   (+ npm run typecheck VAR)
-cd apps/web;   npm test     # 24 test + 13 kontrast çifti
+cd apps/web;   npm test     # 28 test + 34 kontrast çifti (17 × 2 tema)
 ```
 
 | Dosya | Test | Kapsam |
@@ -122,7 +125,11 @@ cd apps/web;   npm test     # 24 test + 13 kontrast çifti
 | `workers/api/tests/push-cron.test.mjs` | 10 | Cron mantığı, 410 temizliği, hata → durum ilerlemez |
 | `apps/web/tests/watchlist.test.mjs` | 15 | Kural değerlendirme, taban çizgisi |
 | `apps/web/tests/device.test.mjs` | 9 | Zayıf cihaz tespiti |
-| `apps/web/tests/contrast.mjs` | 13 çift | WCAG AA, **alfa kompozisyonlu** + regresyon |
+| `apps/web/tests/contrast-text.test.mjs` | 4 | Rozet metin rengi türetimi (14 veri rengi) |
+| `apps/web/tests/quake-color.test.mjs` | 4 | Deprem ölçeği, eşik sınırları, iki palet |
+| `apps/web/tests/data-contrast.test.mjs` | 5 | Veri token'ları + rozet, iki tema |
+| `apps/web/tests/color-scheme.test.mjs` | 1 | `color-scheme` cascade (özgüllük + sıra) |
+| `apps/web/tests/contrast.mjs` | **34 çift** | WCAG AA, **alfa kompozisyonlu**, 17 çift × 2 tema + regresyon |
 
 ### Varlık boyutu
 
@@ -274,6 +281,42 @@ Doğrulama: canlı sitede DevTools konsolunda 4xx var mı + Lighthouse `errors-i
 yanlış sonuç verir (mobilde harita açılır sanılır). **Doğrulama:** `canvas: false`
 ve `Tablo` düğmesi `aria-pressed="true"` olmalı.
 
+### 12. Tailwind `@theme` değişkenlerini geçersiz kılmak için blok KATMANsız olmalı
+`@theme` çıktısı `@layer theme { :root,:host{…} }` içine düşer. İkinci palet
+(`[data-theme='day'] { --color-*: … }`) bu bloğun **dışında** yazılmalı; CSS katman
+kuralı gereği katmansız kural katmanlıyı her zaman yener. `@layer` içine yazılırsa
+tema değişmez. (Derlenmiş CSS'te doğrulandı.)
+
+### 13. `:root` ile `[data-theme='day']` AYNI özgüllükte — sıra belirler
+`color-scheme` gibi **özel olmayan** özelliklerde bu tuzağa düşülür: ikisi de (0,1,0),
+`@theme` dışı, katmansız → sonra yazan kazanır. `:root { color-scheme: dark }` gündüz
+bloğundan sonra gelirse gündüzde **koyu** kalır (select açılır listesi koyu açılır).
+Çözüm: `html { color-scheme: dark }` (0,0,1). Kilit: `tests/color-scheme.test.mjs`.
+
+### 14. React'te ÇOCUK efektleri EBEVEYNDEN ÖNCE çalışır
+`<html data-theme>` yazan efekt `App.tsx`'teyse, alt bileşenlerin (ör. `GlobeView`)
+efektleri **ondan önce** koşar ve `getComputedStyle` ile **eski** değeri okur →
+renk bir adım geriden gelir (gündüzden geceye geçince eski renk kalır).
+Çözüm: temaya bağlı değeri efekt içinde CSS'ten okumak yerine sabit tut, ya da
+`useLayoutEffect` + üst bileşende yaz.
+
+### 15. Palette sabit renk, tema yüzeyinde METİN olarak kullanılıyorsa ayrı sınanmalı
+`text-bg` (tema zemin rengi) rozet zemini olarak renkli bir tonun üstünde kullanılırsa
+gündüz temasında okunmaz (ölçüldü: 1,49:1). Aynı şekilde `bg-x/20 text-x` deseni
+(rozet/toast) düz kontrast listesine girmez. Çözüm: rozet metnini zeminden türet
+(`contrastText`), tint desenlerini test çiftlerine ekle.
+
+### 16. Uzay zeminini temaya bağlama
+Cesium `scene.backgroundColor` "kürenin arkası"dır = **uzay**. Gündüz temasında krem
+yapılınca bozuk görünür. Arayüz kabuğu tema ile değişir, **veri yüzeyi (küre + uzay)
+her iki temada koyu** kalır.
+
+### 17. Üst çubuk 390 px'te zaten taşıyor (ÖNCEDEN VAR OLAN kusur)
+`header.scrollWidth` 653 px / `clientWidth` 390 px — mevcut ölçüm, tema işinden önce de
+böyleydi. Sağdaki dil grubu ve HARİTA/TABLO kesik görünüyor. Yeni öğe eklerken
+`shrink-0` verilmezse 2 px'e sıkışır. **Düzeltilmedi** (kapsam dışı, mevcut davranış):
+üst çubuk yeniden düzenlenirse ele alınmalı.
+
 ---
 
 ## 🛠️ ÇALIŞTIRMA
@@ -367,6 +410,9 @@ npm --prefix $dir install puppeteer-core
 | 7 | Sentinel-2 mozaiği **z13'te bitiyor** — yakınlaşınca Esri'ye geçin. |
 | 8 | Brifing ilk istekte **502** dönebilir (Workers AI cold start); React Query yeniden dener, panel hata durumunu doğru gösterir |
 | 9 | Masaüstü Lighthouse perf **ölçümden ölçüme 68–85** — tekrar edilebilir değil |
+| 10 | **Üst çubuk 390 px'te taşıyor** (653 px içerik / 390 px ekran) — **önceden var olan kusur**, tema işinden önce de vardı. Sağdaki dil grubu ve HARİTA/TABLO kesik görünür. Tema şalteri bu yüzden sol tarafa (panel düğmelerinin yanına) alındı. Üst çubuk yeniden düzenlenmeden çözülmez. |
+| 11 | **PWA açılış ekranı gece renginde** — `manifest.webmanifest` çalışma anında değişmez; gündüz kullanıcısı da koyu splash görür. Kabul edilen sınır. |
+| 12 | **8 haneli hex** `contrastText`'te yanlış okunur (`#ff0000ff` → mavi kanal alfa sanılır). Bugün hiçbir çağıran 8 hane geçmiyor; sözleşme `#rgb`/`#rrggbb`. Düzeltmesi: `full.slice(0,6)`. |
 
 ---
 
@@ -382,7 +428,31 @@ npm --prefix $dir install puppeteer-core
 
 ---
 
-## ✅ BU OTURUMDA YAPILANLAR (11 Aralık — 2. oturum)
+## ✅ BU OTURUMDA YAPILANLAR (12 Aralık — arayüz kimliği + tema)
+
+| İş | Sonuç |
+|---|---|
+| **Arayüz yeniden tasarımı (tema)** | Kullanıcı "jenerik AI arayüzü" itirazı → 3 yön + 6 palet denendi, mockup'larla karar verildi. Seçim: **Gece = Grafit+Kemik**, **Gündüz = Kâğıt** |
+| **İki palet, tek dil** | `index.css`: `@theme` gece, katmansız `[data-theme='day']` gündüz. 17 renk token'ı, tek kaynak |
+| **Şalter + kalıcılık** | Üst çubukta ☾/☀; `localStorage`, `index.html`'de FOUC önleyici ~10 satırlık ön-betik |
+| **34 kontrast çifti** | `contrast.mjs` artık CSS'i okuyor, her iki temayı sınar. **Palet 3 turda ölçümle düzeltildi** — ilk taslakta 8 çift AA altındaydı, hiçbiri gözle değil hesapla bulundu |
+| **3 gerçek hata düzeltildi** | `color-scheme` cascade kaybı (gündüzde select koyu açılıyordu), `danger` 3 yerde AA altı (biri **regresyon**), uzay zemini temaya bağlıydı (bir adım geriden renk) |
+| **Rozet kontrastı** | `text-bg` rozet metni gündüzde 1,49:1 → `contrastText` ile zeminden türetiliyor (14 renkte ≥4,5) |
+| **Atıf çipi** | Harita üstü atıf zeminsizken gece+sokak'ta 2,54:1 → zemin çipi, 4 altlık × 2 tema okunur |
+| **Yeni test dosyaları** | `contrast-text`, `quake-color`, `data-contrast`, `color-scheme` (+14 test) |
+| **axe-core denetimi** | Canlı, gündüz teması, WCAG 2.1 A/AA → **0 ihlal** |
+| **Lighthouse** | Gece: a11y **100**, BP **100**. Gündüz: axe 0 ihlal |
+| **Figürler** | 4 yeni (fig-12/13/14/15) + `fig-02` gece paletiyle yenilendi |
+| **Mobil taşma belgelendi** | Üst çubuk 390 px'te taşıyor — **önceden var olan kusur**, tema işinden önce de vardı; şalter bu yüzden sol tarafa alındı |
+
+**Commit'ler (bu oturum):** `5058546` → `102f626` → `e1c3576` → `4d16062` → `af2b53c` →
+`d1a1a1b` → `bd0dc1f` → `4ec0c8b` → `9744381` → `478fec5` → `cb123b6` →
+`4b32991` (color-scheme fix) → `9bc8cdd` (danger/ok tonları) → `0b1c90e` (gitignore) →
+`ccfb018` (şalter mobil + figürler)
+
+---
+
+## ✅ ÖNCEKİ OTURUM (11 Aralık — 2. oturum)
 
 | İş | Sonuç |
 |---|---|

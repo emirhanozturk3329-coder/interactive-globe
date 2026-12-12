@@ -1,4 +1,4 @@
-# OTURUM KAYDI — 11 Aralık 2026, 2. oturum (tam hikâye)
+# OTURUM KAYDI — 12 Aralık 2026 (arayüz kimliği + gece/gündüz teması)
 
 > **Bu dosya ne için:** `OTURUM_DEVRAN.md` *sonucu* taşır (durum, kurallar, sıradaki iş).
 > Bu dosya **gerekçeyi ve hikâyeyi** taşır: ne istendi, neden öyle karar verildi,
@@ -9,7 +9,171 @@
 
 ---
 
-## 1. KULLANICININ SÖZLERİ — birebir
+## 1. KULLANICININ SÖZLERİ — birebir (12 Aralık)
+
+| Söylenen | Ne anlama geliyor |
+|---|---|
+| *"şuan ki arayüz çok basit bi arayüz ve sıradan geliyo bana bütün yapay zekaların hemen hemen aynı şekilde yaptığı bia arayüz bence o yüzden farklı yapmamız lazım"* | Sorun işlev değil **kimlik**: "jenerik AI arayüzü" hissi. Tasarım dili değişecek |
+| *"görsel olarak örnek gösterirsen bana daha iyi olur"* | Kararlar **görsel** verilecek (mockup), kelimeyle değil |
+| *"ama küçük verme görselleri deminkiler küçüktü yaklaştırmak zorunda kaldım büyük ver"* | Mockup'lar **tam genişlik** olacak |
+| *"grafit+kemik ve kağıt olan varya o ikisi çok güzel duruyo ikisinide eklesek seçenek sunsak daha iyi olur bence böylede kullanabiliriz diğer türlüde kullanabiliriz"* | **İki tema** istendi — gece ve gündüz |
+| *"varsayılan gece olsun"* | Varsayılan: gece |
+| *"en temiz işçiliği çıkartıcak olan hangisi sence kusursuz bi şekilde yapıcak olan"* | Kalite > hız |
+| *"projenin uzamasını dert etme dedim ya istediğimiz zaman bitirebiliriz"* | Süre baskısı yok, iş doğru yapılsın |
+| *"gece gündüz geçişi yaptığımda dünyanın arkasıda gece modunda beyaz oluyo onun siyah kalması lazım"* | Kürenin **arkası** (uzay) temadan bağımsız koyu kalmalı |
+| *"şuan için bi sıkıntı görmedim"* | Elle doğrulama geçti → yayına onay |
+
+---
+
+## 2. NE OLDU — sırayla
+
+### 2.1 Önce "proje tam anlamıyla biliyor musun" sorusu
+
+Kullanıcı "projeyi tam biliyor musun" diye sordu. Dürüst cevap **hayır** oldu: devran
+dosyasındaki özeti biliyordum, kodu okumamıştım. Ölçüldü: 66 TS/TSX dosyası,
+7.926 satır (devran 6.935 diyordu — sayım yöntemi farkı). Bu dürüstlük sonraki
+kararların temeli oldu: **tahminle konuşmadım, her iddiayı dosyadan doğruladım.**
+
+### 2.2 Arayüz yeniden tasarımı
+
+Kullanıcı mevcut arayüzü "jenerik" buldu. Brainstorming skill'i ile gidildi:
+
+1. **Kod okundu** (App, TopBar, LeftPanel, RightPanel, TimelineBar, index.css).
+   Tespit: düzen zaten iyi; sorun **karakter** (tek teal vurgu, lacivert zemin,
+   10–13 px metin = "istihbarat konsolu" ama kimliksiz).
+2. **3 yön** mockup'landı: A) Kartograf Defteri (kâğıt+serif), B) Sismograf Konsolu
+   (siyah+amber mono), C) Canlı Yayın Masası (dev tipografi).
+3. **6 palet** daha denendi (tek büyük önizleme, düğmeyle anlık geçiş — kullanıcı
+   "görseller küçük" dediği için).
+4. Kullanıcı **Grafit+Kemik** ve **Kâğıt**'ı seçti; ikisini birlikte istedi.
+
+**Neden "iki ayrı tema" değil "tek dilin iki ışığı":** tipografi, ızgara, 1 px kıl
+çizgi, mono rakamlar ikisinde de aynı; sadece kâğıt↔grafit yer değiştiriyor. İki ayrı
+deri olsaydı ucuz dururdu.
+
+### 2.3 Tasarım dokümanı + gözden geçirici
+
+`TASARIM-TEMA.md` yazıldı, sonra **taze bağlamlı bir gözden geçiriciye** okutuldu.
+Gözden geçirici 6 soruyla döndü ve **ilk paletin 4 çiftte AA'yı geçmediğini** buldu:
+
+| Çift | Önerilen | Ölçüm |
+|---|---|---|
+| gece `danger`/surface | `#c9483a` | **4.02** ✗ |
+| gündüz `text-dim`/surface-2 | `#6e6859` | **4.05** ✗ |
+| gündüz `accent`/accent-soft | `#1f6f8b` | **4.46** ✗ |
+| gündüz `warn`/surface-2 | `#8a5a00` | **4.33** ✗ |
+
+**Ders:** palet "gözle güzel" olabilir ama ölçümsüz yayına çıkmaz. Değerler
+`#d45846` / `#5f594c` / `#1c647d` / `#825500` yapıldı → 26/26.
+
+### 2.4 Uygulama (native, TDD)
+
+Kullanıcı native seçti (subagent-driven değil). Plan 12 göreve bölündü, her görev
+kırmızı→yeşil test döngüsüyle. Yol boyunca:
+
+- **Görev 3'te kontrast çifti 26 değil 28 çıktı** (`data-muted/surface` de sınanıyor).
+- **Görev 4'ün testi dişli mi?** Palet geçici bozuldu → 2.28:1 ile kırmızıya düştü →
+  gerçekten yakalıyor.
+
+### 2.5 Ara denetim — ve benim kaçırdığım 2 hata
+
+Görev 5'ten sonra söz verilen ara denetim yapıldı. **İki gerçek hata** bulundu:
+
+**a) `color-scheme` cascade'te kaybediyordu.** `:root { color-scheme: dark }` ile
+`[data-theme='day']` aynı özgüllükte (0,1,0), `:root` sonra yazılmış → gündüzde
+**koyu** kazanıyor. Yani altlık `<select>` açılır listesi koyu açılacaktı — spec'in
+§5.2b'si tam bunu önlemek içindi. Çözüm: `html` (0,0,1). Test: cascade'i özgüllük +
+kaynak sırasıyla modelleyen `color-scheme.test.mjs`. **RED görüldü:** `actual:'dark'`.
+
+**b) `danger` rengi 3 yerde AA altında** — denetim "önceden vardı" dedi, **yanıldı**.
+Ölçtüm: eski palet `danger/surface-2` **5.25** idi, yeni palet **4.38** → **regresyon**.
+Ayrıca `danger@20` toast (3.83) ve `ok@20` rozeti (4.21). Üçü de düzeltildi
+(`#e37561` / `#992e1b` / `#2b6040`), teste 3 çift eklendi → **34/34**.
+**Ders:** denetçi de yanılabilir; "önceden vardı" iddiasını da ölç.
+
+### 2.6 Kullanıcı testi — ve düzelttiğim 3. hata
+
+Kullanıcı dev sunucusunda baktı ve ilk geri bildirim geldi:
+*"dünyanın arkası gece modunda beyaz oluyor, siyah kalması lazım"*.
+
+Sebep iki katmanlıydı:
+1. **React tuzağı:** çocuk efektleri ebeveynden **önce** çalışır. `App`'te `data-theme`
+   yazılıyordu, `GlobeView` ondan önce `--color-bg` okuyordu → **bir adım geriden** renk.
+2. **Tasarım hatası (bende):** uzay zeminini temaya bağlamışım. Kürenin arkası uzay,
+   arayüz kabuğu değil.
+
+Çözüm: sabit `#0b0b0b`. Bu aynı anda sıralama bug'ını da yok etti.
+
+### 2.7 Yayın + canlı doğrulama
+
+- `npm test` → **38 test + 34 kontrast çifti**
+- Lighthouse (gece, GPU'lu Chrome): a11y **100**, BP **100**
+- axe-core (canlı, **gündüz**, WCAG 2.1 A/AA): **0 ihlal**
+- 390/768/1600 px'te şalter görünürlüğü + `color-scheme` doğru
+
+### 2.8 Mobil taşma — önceden var olan kusur
+
+Mobil figürde şalterin ekran dışında olduğunu fark ettim. Ölçüm: `header.scrollWidth`
+**653** / `clientWidth` **390**. Stash'leyip eski commit'te ölçtüm: **orada da 653**.
+Yani bu kusur tema işinden **önce de vardı** (eski `fig-08`'de de sağdaki düğmeler kesik).
+Yine de şalter erişilemez kalmasın diye sol tarafa (panel düğmelerinin yanına) aldım ve
+`shrink-0` verdim. **Üst çubuğun tamamı düzeltilmedi** — kapsam dışı, devranda kayıtlı.
+
+---
+
+## 3. NEDEN BU KARARLAR
+
+| Karar | Gerekçe | Bedeli |
+|---|---|---|
+| **İki tema, tek dil** | Aynı iskelet, sadece ışık değişiyor; iki ayrı deri ucuz dururdu | — |
+| **Varsayılan gece** | Kullanıcı kararı; uydu altlığı + "canlı izleme" hissi gece güçlü | — |
+| **Altlık temaya bağlanmadı** | Kullanıcının altlık seçimini ezmek `persist` ile çakışır, "neden değişti" sorusu doğar | Gündüzde koyu harita kalır (kabul edildi) |
+| **Uzay zemin sabit** | Kürenin arkası uzay; gündüzde krem = bozuk | — |
+| **Veri renkleri haritada sabit** | Deprem/yangın tonu iki temada farklı olursa veri yanlış okutur | Arayüzde metin kullanımları için ayrı token |
+| **Rozet metni türetiliyor** | `text-bg` gündüzde 1.49:1 | — |
+| **FOUC ön-betiği `index.html`'de** | Gündüz kullanıcısı bir kare bile gece görmemeli | ~10 satır inline JS |
+| **Manifest gece kaldı** | Manifest çalışma anında değişmez | PWA splash gündüz kullanıcısında da koyu |
+| **Tipografi değişmedi** | Ayrı bir iş; renkle karıştırılırsa kapsam ikiye katlanır | Mockup'taki mono/serif karışımı yok |
+
+---
+
+## 4. YANLIŞ YOLLAR (tekrar düşmemek için)
+
+1. **Paleti gözle onaylamak.** İlk taslak 4 çiftte AA altındaydı; gözle fark edilmez.
+2. **"Önceden vardı" iddiasına güvenmek.** `danger/surface-2` gerçek bir regresyondu;
+   eski paletle ölçünce ortaya çıktı.
+3. **Temaya bağlı değeri alt bileşenin efektinde CSS'ten okumak.** React sırası ters.
+4. **Plan dosyasını PowerShell `Set-Content` ile düzenlemek.** Türkçe karakterleri
+   bozdu, dosya baştan yazıldı. **Ders:** bu depoda UTF-8 dosyalar araçla yazılır.
+5. **Lighthouse'a localStorage tohumlamaya çalışmak.** Mümkün değil; gündüz teması
+   için puppeteer + axe kullanıldı.
+6. **`npm run typecheck` (apps/web).** Yok; tip kontrolü `build` içinde.
+
+---
+
+## 5. ÖLÇÜMLER (iddia değil, çıktı)
+
+```
+apps/web  npm test   → 38 test geçti
+                     → 34/34 kontrast çifti (17 × 2 tema)
+                     → regresyon 3/3 YAKALANDI
+apps/web  npm run build → tsc -b temiz, vite build 1.0 s
+Lighthouse (gece)    → accessibility 100, best-practices 100
+axe-core (gündüz)    → 0 ihlal, 27 kural geçti
+390 px               → şalter görünür (50 px, düğme 24 px), color-scheme light
+1600 px              → taşma 0
+```
+
+---
+
+## 6. ÖNCEKİ OTURUM (11 Aralık — 2. oturum)
+
+Aşağıdaki kayıt bir önceki oturumun hikâyesidir; silinmedi çünkü tez iskeletinin ve
+figürlerin gerekçesi orada.
+
+---
+
+## 1. KULLANICININ SÖZLERİ — birebir (11 Aralık)
 
 Bunlar bu oturumda söylenen, davranışı belirleyen cümleler. Yorum değil, kayıt.
 

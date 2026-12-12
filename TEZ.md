@@ -50,6 +50,10 @@
 | Şekil 9 | Mobil: HARİTA dokunuşundan sonra 3B küre | `figs/fig-09-mobil-harita.png` |
 | Şekil 10 | Lighthouse masaüstü raporu (perf 85, diğerleri 100) | `figs/fig-10-lighthouse-masaustu.png` |
 | Şekil 11 | Lighthouse mobil raporu (100/100/100/100) | `figs/fig-11-lighthouse-mobil.png` |
+| Şekil 12 | Gündüz teması: kâğıt zemin + petrol vurgu (küre koyu kalır) | `figs/fig-12-gunduz-harita.png` |
+| Şekil 13 | Gündüz teması, mobil tablo görünümü | `figs/fig-13-gunduz-mobil-tablo.png` |
+| Şekil 14 | Gündüz teması, mobil harita | `figs/fig-14-gunduz-mobil-harita.png` |
+| Şekil 15 | Gece teması (yeni palet), mobil harita | `figs/fig-15-gece-mobil-harita.png` |
 
 ## TABLOLAR DİZİNİ
 
@@ -265,7 +269,22 @@
 
 - Tablo görünümü (`TablePanel.tsx`): her katman için HTML tablo + "Haritada göster"
 - Odak halkaları, başlık hiyerarşisi (h1/h2), ARIA etiketleri
-- Kontrast: 13 çift, alfa kompozisyonlu hesaplama (test)
+- Kontrast: **34 çift** (17 çift × 2 tema), alfa kompozisyonlu hesaplama (test)
+- **İki tema (gece/gündüz)**: aynı arayüz, iki palet. Palet değerleri `index.css`'te
+  tek kaynakta; `tests/contrast.mjs` CSS'i okuyup her iki temayı ayrı sınar
+  (34/34 AA). Palet üç turda ölçümle düzeltildi — ilk taslakta 8 çift eşiğin
+  altında kalıyordu; hiçbiri gözle değil, hesapla bulundu.
+- **Veri rengi / metin ayrımı**: haritadaki renk kodlaması (deprem ölçeği, yangın,
+  sıcaklık) iki temada **birebir aynı** kalır; yalnız arayüzde *metin* olarak
+  kullanıldıkları yerlerde temaya duyarlı token kullanılır. Magnitüd rozetinin
+  metin rengi zeminden türetilir (siyah/beyaz), böylece iki temada da okunur.
+- **Harita üstü katman**: atıf satırı (lisans zorunluluğu) yarı saydam zemin çipi
+  taşır; dört altlık × iki temada okunur (zeminsizken gece+sokak altlığında
+  2,54:1'e düşüyordu).
+- `color-scheme` iki temada da yerel form kontrollerini (select açılır listesi,
+  kaydırma çubuğu) doğru renge alır; cascade testi ile kilitli.
+- **axe-core denetimi** (canlı site, gündüz teması, WCAG 2.1 A/AA): **0 ihlal**.
+  Lighthouse erişilebilirlik iki temada da **100**.
 
 ## 4.8 Performans Optimizasyonları
 
@@ -276,6 +295,10 @@
 - Cesium statik varlık budaması: 6,72 → **4,91 MB** (−%27). IAU2006_XYS geri
   eklendi (1,76 MB): budanınca Cesium çalışma anında 404 alıyor ve konsola hata
   yazıyordu (Lighthouse best-practices 96). Dosyalar tembel iner, ilk yükleme etkilenmez.
+- **Tema geçişinin maliyeti yok denecek kadar az**: palet CSS değişkeniyle tanımlı,
+  tema değişimi yalnız `<html data-theme>` özniteliğini yazar — **JS ile renk hesabı,
+  yeniden render, yeni indirme yok**. İlk boyamada yanlış tema görünmemesi için
+  `index.html`'de ~10 satırlık bir ön-betik `localStorage`'ı okur (FOUC önlemi).
 
 ---
 
@@ -283,7 +306,7 @@
 
 ## 5.1 Test Stratejisi
 
-- 75 test: 51 worker + 24 web (+ 13 kontrast çifti)
+- 75 test: 51 worker + 24 web (+ **34 kontrast çifti** = 17 çift × 2 tema)
 - Saf fonksiyon ayrımı test edilebilirliği getirdi: `cache-window`, `watch-rules`, `watchlist`, `device`
 - Tablo 6: test envanteri
 - [[Test çalıştırma çıktısı ekran görüntüsü / log eklenebilir]]
