@@ -1,30 +1,79 @@
 @import 'tailwindcss';
 
 /*
- * Tema (theme) — referans paleti: koyu lacivert zemin + teal vurgu.
+ * Tema (theme) — GECE paleti (varsayılan): grafit zemin + kemik vurgu.
  * Tüm renkler tek yerde. Görsel dili değiştirmek için sadece bu blok düzenlenir.
+ *
+ * Değerler ölçümle doğrulandı: `tests/contrast.mjs` bu dosyayı okuyup iki tema
+ * için 26 çifti AA eşiğine (4.5:1) karşı sınar.
  */
 @theme {
-  --color-bg: #070d17;
-  --color-surface: #0c1524;
-  --color-surface-2: #111d30;
-  --color-border: #1c2b42;
-  --color-border-strong: #26395a;
+  --color-bg: #0b0b0b;
+  --color-surface: #111111;
+  --color-surface-2: #1a1a1a;
+  --color-border: #252525;
+  --color-border-strong: #3a3a3a;
 
-  --color-text: #c9d6e6;
-  --color-text-dim: #7d8fa8;
-  --color-text-strong: #eaf2fb;
+  --color-text: #efede6;
+  --color-text-dim: #8b8880;
+  --color-text-strong: #fbfaf7;
 
-  --color-accent: #2fd4c4;
-  --color-accent-dim: #1a8f86;
-  --color-accent-soft: #0d2c37;
+  --color-accent: #d8d2c4;
+  --color-accent-dim: #a8a294;
+  --color-accent-soft: #242420;
 
-  --color-warn: #f5b44a;
-  --color-danger: #ef5f6b;
-  --color-ok: #58d68d;
+  --color-warn: #d9a03c;
+  --color-danger: #d45846;
+  --color-ok: #8fa88a;
+
+  /* Arayüzde METİN olarak kullanılan veri renkleri (harita renkleri değil) */
+  --color-data-muted: #94a3b8;
+  --color-data-warm: #f97316;
+  --color-data-alert: #ef4444;
 
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+}
+
+/*
+ * Gündüz teması — KATMANsız blok.
+ *
+ * Neden katmansız: Tailwind `@theme` değişkenlerini `@layer theme { :root,:host{…} }`
+ * içine yazar. CSS katman kuralı gereği katmansız kural katmanlıyı her zaman yener,
+ * yani bu blok ek bir özgüllük hilesi gerektirmeden geçerli olur.
+ * Bileşenlerdeki `bg-surface` / `text-dim` sınıfları değişmeden çalışır.
+ *
+ * `color-scheme` burada: yerel <select> açılır listesi, kaydırma çubuğu ve form
+ * kontrolleri de temayla birlikte açık/koyu olsun.
+ */
+[data-theme='day'] {
+  color-scheme: light;
+
+  --color-bg: #ede8dd;
+  --color-surface: #f4f0e6;
+  --color-surface-2: #e2dccd;
+  --color-border: #d2cbbc;
+  --color-border-strong: #bcb4a3;
+
+  --color-text: #1a1813;
+  --color-text-dim: #5f594c;
+  --color-text-strong: #0d0c09;
+
+  --color-accent: #1c647d;
+  --color-accent-dim: #155568;
+  --color-accent-soft: #dbe6e9;
+
+  --color-warn: #825500;
+  --color-danger: #a8331f;
+  --color-ok: #2f6b45;
+
+  --color-data-muted: #56616f;
+  --color-data-warm: #a44a0a;
+  --color-data-alert: #ad2f26;
+}
+
+:root {
+  color-scheme: dark;
 }
 
 html,

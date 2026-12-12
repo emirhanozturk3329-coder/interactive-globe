@@ -7,21 +7,32 @@
  * karışmış halidir. Lighthouse 5 öğede 2.78-4.19:1 ölçtü; bu test 12/12 "geçti"
  * diyordu. Artık alfa kompozisyonu modelleniyor.
  *
+ * Palet artık bu dosyada KOPYALANMAZ: `src/index.css` okunur. Böylece tek
+ * kaynak CSS'tir ve tema değişince test kendiliğinden izler. İki tema
+ * (gece = `@theme`, gündüz = `[data-theme='day']`) ayrı ayrı sınanır.
+ *
  * Arayüzde metin 9-13 px (küçük metin) → AA eşiği 4.5:1.
  */
 
-const C = {
-  bg: '#070d17',
-  surface: '#0c1524',
-  surface2: '#111d30',
-  text: '#c9d6e6',
-  textDim: '#7d8fa8',
-  textStrong: '#eaf2fb',
-  accent: '#2fd4c4',
-  accentSoft: '#0d2c37',
-  warn: '#f5b44a',
-  danger: '#ef5f6b',
-  ok: '#58d68d',
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const css = readFileSync(join(here, '..', 'src', 'index.css'), 'utf8')
+
+/** Bir CSS metninden --color-* değerlerini çıkarır. */
+function readPalette(block) {
+  const out = {}
+  for (const m of block.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{3,8})/g)) {
+    out[m[1]] = m[2]
+  }
+  return out
+}
+
+const PALETTES = {
+  gece: readPalette(css.slice(css.indexOf('@theme'), css.indexOf('[data-theme'))),
+  gunduz: readPalette(css.slice(css.indexOf("[data-theme='day']"))),
 }
 
 const rgb = (hex) => {
@@ -37,8 +48,8 @@ const srgb = (channel) => {
 const luminance = (c) => 0.2126 * srgb(c[0]) + 0.7152 * srgb(c[1]) + 0.0722 * srgb(c[2])
 
 const ratio = (fg, bg) => {
-  const a = luminance(fg)
-  const b = luminance(bg)
+  const a = luminance(rgb(typeof fg === 'string' ? fg : hexOf(fg)))
+  const b = luminance(rgb(typeof bg === 'string' ? bg : hexOf(bg)))
   const [hi, lo] = a > b ? [a, b] : [b, a]
   return (hi + 0.05) / (lo + 0.05)
 }
@@ -53,65 +64,85 @@ const over = (fg, alpha, bg) => {
 const hexOf = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('')
 
 /**
- * [etiket, ön plan, ön plan alfası, arka plan, arka plan alfası, nerede]
- *
- * Arka plan alfası < 1 ise arka plan, sayfanın en alt zemini (bg) üstüne bindirilir.
- * Bu, `bg-surface/85` gibi yarı saydam panelleri modeller.
+ * [etiket, ön plan token'ı, arka plan token'ı, nerede]
+ * Her iki tema için aynı çiftler çalışır.
  */
-const pairs = [
-  ['text / bg', C.text, 1, C.bg, 1, 'gövde metni'],
-  ['text / surface', C.text, 1, C.surface, 1, 'panel metni'],
-  ['text-strong / surface', C.textStrong, 1, C.surface, 1, 'başlık metni'],
-  ['text-dim / bg', C.textDim, 1, C.bg, 1, 'sol alt imleç'],
-  ['text-dim / surface', C.textDim, 1, C.surface, 1, 'panel etiketleri'],
-  ['text-dim / surface-2', C.textDim, 1, C.surface2, 1, 'ikincil satırlar'],
-  ['text-dim / surface@85', C.textDim, 1, C.surface, 0.85, 'yarı saydam panel (gerçek)'],
-  ['accent / surface', C.accent, 1, C.surface, 1, 'vurgu metni'],
-  ['accent / accent-soft', C.accent, 1, C.accentSoft, 1, 'seçili katman'],
-  ['warn / surface-2', C.warn, 1, C.surface2, 1, 'ERİŞİLEMİYOR rozeti'],
-  ['danger / surface', C.danger, 1, C.surface, 1, 'hata metni'],
-  ['ok / surface', C.ok, 1, C.surface, 1, 'çevrimiçi durumu'],
-  ['text / accent-soft', C.text, 1, C.accentSoft, 1, 'seçili satır metni'],
+const pairDefs = [
+  ['text / bg', 'text', 'bg', 'gövde metni'],
+  ['text / surface', 'text', 'surface', 'panel metni'],
+  ['text-strong / surface', 'text-strong', 'surface', 'başlık metni'],
+  ['text-dim / bg', 'text-dim', 'bg', 'sol alt imleç'],
+  ['text-dim / surface', 'text-dim', 'surface', 'panel etiketleri'],
+  ['text-dim / surface-2', 'text-dim', 'surface-2', 'ikincil satırlar'],
+  ['accent / surface', 'accent', 'surface', 'vurgu metni'],
+  ['accent / accent-soft', 'accent', 'accent-soft', 'seçili katman'],
+  ['warn / surface-2', 'warn', 'surface-2', 'ERİŞİLEMİYOR rozeti'],
+  ['danger / surface', 'danger', 'surface', 'hata metni'],
+  ['ok / surface', 'ok', 'surface', 'çevrimiçi durumu'],
+  ['text / accent-soft', 'text', 'accent-soft', 'seçili satır metni'],
+  ['data-muted / surface', 'data-muted', 'surface', 'soluk veri etiketi'],
 ]
 
 /**
  * Regresyon testleri: bu kombinasyonlar Lighthouse'ta BAŞARISIZ olmuştu.
  * Hepsi düzeltildi; tekrar bozulursa test kırılsın.
+ * Bilerek sabit hex: geçmişteki hatalı paleti temsil ediyor, CSS'ten okunmaz.
  */
+const OLD = {
+  bg: '#070d17',
+  surface: '#0c1524',
+  textDim: '#7d8fa8',
+}
+
 const regressions = [
-  ['(eski) API sürümü opacity-60', C.textDim, 0.6, C.surface, 1],
-  ['(eski) uçuş satırı opacity-60', C.textDim, 0.6, C.surface, 1],
-  ['(eski) bbox notu text-dim/80', C.textDim, 0.8, C.surface, 1],
+  ['(eski) API sürümü opacity-60', OLD.textDim, 0.6, OLD.surface],
+  ['(eski) uçuş satırı opacity-60', OLD.textDim, 0.6, OLD.surface],
+  ['(eski) bbox notu text-dim/80', OLD.textDim, 0.8, OLD.surface],
 ]
 
 const AA_SMALL = 4.5
 let fail = 0
+let total = 0
 
-/** Arka planı (gerekirse alfalı) en alt zemin üstüne bindirip hex döndürür. */
-const effectiveBackground = (bg, bgA) => (bgA === 1 ? bg : hexOf(over(bg, bgA, C.bg)))
+console.log('WCAG kontrast denetimi — alfa kompozisyonlu (eşik 4.5:1)')
+console.log('Kaynak: src/index.css (gece = @theme, gündüz = [data-theme=day])')
 
-console.log('WCAG kontrast denitimi — alfa kompozisyonlu (eşik 4.5:1)\n')
-for (const [label, fg, fgA, bg, bgA, where] of pairs) {
-  const bgHex = effectiveBackground(bg, bgA)
-  const fgHex = fgA === 1 ? fg : hexOf(over(fg, fgA, bgHex))
-  const r = ratio(rgb(fgHex), rgb(bgHex))
-  const pass = r >= AA_SMALL
-  if (!pass) fail++
+for (const [themeName, p] of Object.entries(PALETTES)) {
+  console.log(`\n--- ${themeName} ---`)
+
+  for (const [label, fgKey, bgKey, where] of pairDefs) {
+    total++
+    const r = ratio(p[fgKey], p[bgKey])
+    const pass = r >= AA_SMALL
+    if (!pass) fail++
+    console.log(
+      `${pass ? 'GEÇTİ ' : 'KALDI '} ${label.padEnd(24)} ${r.toFixed(2).padStart(5)}:1   ${where}`,
+    )
+  }
+
+  // Yarı saydam panel: gerçek görünen renk, bg üstüne bindirilmiş hâlidir.
+  total++
+  const panelBg = hexOf(over(p['surface'], 0.85, p['bg']))
+  const panelFg = hexOf(over(p['text-dim'], 1, panelBg))
+  const panelRatio = ratio(panelFg, panelBg)
+  const panelPass = panelRatio >= AA_SMALL
+  if (!panelPass) fail++
   console.log(
-    `${pass ? 'GEÇTİ ' : 'KALDI '} ${label.padEnd(24)} ${r.toFixed(2).padStart(5)}:1   ${where}`,
+    `${panelPass ? 'GEÇTİ ' : 'KALDI '} ${'text-dim / surface@85'.padEnd(24)} ${panelRatio
+      .toFixed(2)
+      .padStart(5)}:1   yarı saydam panel (gerçek)`,
   )
 }
 
-console.log(`\n${pairs.length - fail}/${pairs.length} çift AA eşiğini geçiyor.`)
+console.log(`\n${total - fail}/${total} çift AA eşiğini geçiyor.`)
 
 // Regresyon: eski hatalı durumlar GERÇEKTEN eşiğin altında olmalı.
 // (Yani test, sorunu yakalayabildiğini kanıtlar.)
 console.log('\nRegresyon kontrolü — eski hatalar hâlâ eşik altında mı?')
 let regFail = 0
-for (const [label, fg, fgA, bg, bgA] of regressions) {
-  const bgHex = effectiveBackground(bg, bgA)
-  const fgHex = hexOf(over(fg, fgA, bgHex))
-  const r = ratio(rgb(fgHex), rgb(bgHex))
+for (const [label, fg, fgA, bg] of regressions) {
+  const fgHex = hexOf(over(fg, fgA, bg))
+  const r = ratio(fgHex, bg)
   const caught = r < AA_SMALL
   if (!caught) regFail++
   console.log(`${caught ? 'YAKALANDI' : 'KAÇIRDI  '} ${label.padEnd(34)} ${r.toFixed(2)}:1`)
