@@ -27,6 +27,9 @@ apps/web/public/cesiumStatic/
 .opencode/
 opencode.json
 
+# Brainstorm mockup'ları (geçici tasarım dosyaları)
+.superpowers/
+
 # İşletim sistemi
 Thumbs.db
 Desktop.ini
