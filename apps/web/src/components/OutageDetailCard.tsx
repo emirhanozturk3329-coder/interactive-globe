@@ -25,7 +25,7 @@ export function OutageDetailCard() {
 
   if (!outage) return null
 
-  const accent = outage.active ? '#ef4444' : '#64748b'
+  const accent = outage.active ? 'var(--color-data-alert)' : 'var(--color-data-muted)'
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'medium',

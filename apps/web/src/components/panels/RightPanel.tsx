@@ -53,8 +53,8 @@ function SatelliteList() {
   }
 
   const all = [
-    { key: 'iss', label: 'ISS', present: Boolean(data.data.iss), color: '#7ee3ff' },
-    { key: 'tiangong', label: 'TIANGONG', present: Boolean(data.data.tiangong), color: '#f5b44a' },
+    { key: 'iss', label: 'ISS', present: Boolean(data.data.iss), color: 'var(--color-data-muted)' },
+    { key: 'tiangong', label: 'TIANGONG', present: Boolean(data.data.tiangong), color: 'var(--color-data-warm)' },
   ]
   const rows = all.filter((row) => row.present)
 

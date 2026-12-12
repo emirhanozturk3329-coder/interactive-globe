@@ -45,7 +45,7 @@ export function FireDetailCard() {
   if (!fire) return null
 
   const isWildfire = fire.isWildfire
-  const accent = isWildfire ? '#f97316' : '#94a3b8'
+  const accent = isWildfire ? 'var(--color-data-warm)' : 'var(--color-data-muted)'
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: 'medium',

@@ -3,19 +3,13 @@ import { useTranslation } from 'react-i18next'
 
 import { minmagForSpan, useEarthquakes, useTimeWindow } from '../../hooks/useEarthquakes'
 import { flyToPoint } from '../../lib/camera'
+import { quakeColor, type Theme } from '../../lib/quake-color'
 import { formatRelative } from '../../lib/time'
+import { useAppStore } from '../../stores/appStore'
 import type { Earthquake } from '../../services/api'
 
-/** Magnitüd eşiğine göre renk (layers/earthquakes.ts ile aynı palet). */
-function colorForMag(mag: number): string {
-  if (mag >= 6) return '#ef5f6b'
-  if (mag >= 5) return '#f5754a'
-  if (mag >= 4) return '#f5b44a'
-  return '#2fd4c4'
-}
-
 /** Pencere genişliğine göre dağılım kovalarını üretir. */
-function buildBuckets(minmag: number) {
+function buildBuckets(minmag: number, theme: Theme) {
   const edges = [6.0, 5.0, 4.0, minmag]
     .filter((value, index, arr) => arr.indexOf(value) === index && value >= minmag)
     .sort((a, b) => b - a)
@@ -25,7 +19,7 @@ function buildBuckets(minmag: number) {
     // Son kova: [minmag, bir üst eşik) — etiket üst eşiği gösterir (ör. "< 4.0").
     const isLast = index === edges.length - 1
     const label = isLast ? `< ${upper.toFixed(1)}` : `${lower.toFixed(1)}+`
-    return { lower, upper, label, color: colorForMag(isLast ? upper : lower) }
+    return { lower, upper, label, color: quakeColor(isLast ? upper : lower, theme) }
   })
 }
 
@@ -53,6 +47,7 @@ export function EarthquakeSummary() {
   const range = useTimeWindow()
   const { data, isLoading, isError, error } = useEarthquakes()
   const items: Earthquake[] = data?.data ?? []
+  const theme = useAppStore((s) => s.theme)
 
   const minmag = minmagForSpan(range.spanDays)
   const spanKey =
@@ -92,7 +87,7 @@ export function EarthquakeSummary() {
     )
   }
 
-  const buckets = buildBuckets(minmag)
+  const buckets = buildBuckets(minmag, theme)
   const counts = buckets.map((bucket) => ({
     ...bucket,
     count: items.filter((q) => q.mag >= bucket.lower && q.mag < bucket.upper).length,
