@@ -2,16 +2,10 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { flyToPoint } from '../lib/camera'
+import { contrastText } from '../lib/contrast-text'
+import { quakeColor } from '../lib/quake-color'
 import { formatRelative } from '../lib/time'
 import { useAppStore } from '../stores/appStore'
-
-/** Magnitüd rozetinin rengi (harita paletiyle aynı eşikler). */
-function magColor(mag: number): string {
-  if (mag >= 6) return '#ef5f6b'
-  if (mag >= 5) return '#f5754a'
-  if (mag >= 4) return '#f5b44a'
-  return '#2fd4c4'
-}
 
 /** Derinliği sınıflandırır: sığ / orta / derin. */
 function depthClass(depth: number): 'shallow' | 'intermediate' | 'deep' {
@@ -37,10 +31,11 @@ export function QuakeDetailCard() {
   const { t, i18n } = useTranslation()
   const quake = useAppStore((s) => s.selectedQuake)
   const setSelectedQuake = useAppStore((s) => s.setSelectedQuake)
+  const theme = useAppStore((s) => s.theme)
 
   if (!quake) return null
 
-  const color = magColor(quake.mag)
+  const color = quakeColor(quake.mag, theme)
   const dc = depthClass(quake.depth)
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, {
@@ -55,8 +50,8 @@ export function QuakeDetailCard() {
       {/* Üst şerit: magnitüd + kapat */}
       <div className="flex items-start gap-2 border-b border-border px-3 py-2">
         <span
-          className="grid h-9 w-9 shrink-0 place-items-center rounded font-mono text-[12px] font-bold text-bg"
-          style={{ background: color }}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded font-mono text-[12px] font-bold"
+          style={{ background: color, color: contrastText(color) }}
         >
           {quake.mag.toFixed(1)}
         </span>
