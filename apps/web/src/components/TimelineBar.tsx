@@ -68,12 +68,7 @@ export function TimelineBar() {
             value={sliderValue}
             onChange={(e) => travelTo(Number(e.target.value))}
             aria-label={t('timeline.scrubberLabel')}
-            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-2 accent-accent
-                       [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3
-                       [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full
-                       [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(47,212,196,0.18)]
-                       [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full
-                       [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-accent"
+            className="timeline-range h-1.5 w-full cursor-pointer rounded-full bg-surface-2"
           />
         </div>
 
