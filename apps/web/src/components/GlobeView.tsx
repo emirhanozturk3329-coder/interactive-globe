@@ -760,13 +760,13 @@ export function GlobeView() {
 
       {/* Atıf (lisans şartı) — Sentinel-2 CC BY-NC-SA 4.0 */}
       {credit && (
-        <div className="pointer-events-none absolute bottom-9 left-3 z-10 max-w-[52%] text-[9px] leading-tight text-text-dim/85">
+        <div className="pointer-events-none absolute bottom-9 left-3 z-10 max-w-[52%] rounded-sm bg-bg/70 px-1.5 py-0.5 text-[9px] leading-tight text-text-dim backdrop-blur-sm">
           {credit}
         </div>
       )}
 
       {/* İmleç koordinatları — referans arayüzdeki sol alt köşe */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded border border-border bg-surface/80 px-2 py-1 font-mono text-[11px] text-text-dim backdrop-blur">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded border border-border bg-bg/80 px-2 py-1 font-mono text-[11px] text-text-dim backdrop-blur">
         {cursor ? (
           <>
             {Math.abs(cursor.lat).toFixed(2)}° {cursor.lat >= 0 ? 'N' : 'S'} ·{' '}
@@ -781,7 +781,7 @@ export function GlobeView() {
 
       {/* Veri kaynağı bilgisi (sayı artık sol paneldeki özette) */}
       {earthquakes.isError && (
-        <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-warn/40 bg-surface/85 px-2 py-1 text-[11px] text-warn backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded border border-warn/40 bg-bg/85 px-2 py-1 text-[11px] text-warn backdrop-blur">
           {t('common.error')}
         </div>
       )}
