@@ -42,6 +42,8 @@ export function TopBar() {
   const togglePanel = useAppStore((s) => s.togglePanel)
 
   const changeLang = (lng: Lang) => void i18n.changeLanguage(lng)
+  const theme = useAppStore((s) => s.theme)
+  const setTheme = useAppStore((s) => s.setTheme)
 
   return (
     <header className="relative z-20 flex h-12 shrink-0 items-center gap-4 border-b border-border bg-surface/90 px-3 backdrop-blur">
@@ -154,6 +156,35 @@ export function TopBar() {
             <option value="street">{t('basemap.street')}</option>
           </select>
         </label>
+
+        {/* Tema geçişi — mevcut HARİTA/TABLO ve dil gruplarıyla aynı desen.
+            İki düğme + aria-pressed: tek düğmeli varyantta basılı durumun ne
+            anlama geldiği belirsiz kalıyordu. */}
+        <div
+          role="group"
+          aria-label={t('theme.label')}
+          className="flex overflow-hidden rounded border border-border"
+        >
+          {(['night', 'day'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setTheme(mode)}
+              aria-pressed={theme === mode}
+              aria-label={t(`theme.${mode}`)}
+              title={t(`theme.${mode}`)}
+              className={`min-h-6 px-2 py-1 text-[11px] transition-colors ${
+                theme === mode
+                  ? 'bg-accent-soft text-accent'
+                  : 'text-text-dim hover:text-text'
+              }`}
+            >
+              {/* Dar ekranda yalnız ikon; aria-label tam metni taşıyor. */}
+              <span aria-hidden="true">{mode === 'night' ? '☾' : '☀'}</span>
+              <span className="ml-1 hidden sm:inline">{t(`theme.${mode}`)}</span>
+            </button>
+          ))}
+        </div>
 
         <div className="flex overflow-hidden rounded border border-border">
           {SUPPORTED_LANGS.map((lng) => (

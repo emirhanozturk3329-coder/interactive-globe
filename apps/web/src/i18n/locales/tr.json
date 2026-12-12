@@ -183,6 +183,11 @@
     "map": "Harita",
     "table": "Tablo"
   },
+  "theme": {
+    "label": "Tema",
+    "night": "Gece",
+    "day": "Gündüz"
+  },
   "push": {
     "title": "Arka plan bildirimi",
     "on": "açık",

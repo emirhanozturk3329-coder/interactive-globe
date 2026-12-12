@@ -184,6 +184,11 @@
     "map": "Map",
     "table": "Table"
   },
+  "theme": {
+    "label": "Theme",
+    "night": "Night",
+    "day": "Day"
+  },
   "push": {
     "title": "Background alerts",
     "on": "on",
