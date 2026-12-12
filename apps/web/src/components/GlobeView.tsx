@@ -115,6 +115,19 @@ function createCreditContainer(): HTMLElement {
   return el
 }
 
+/**
+ * Sahne arka planı — tema token'ından (`--color-bg`) okunur.
+ *
+ * Neden CSS'ten: palet tek kaynakta (index.css) durur; burada hex kopyalanırsa
+ * tema değişince Cesium zemini eski renkte kalır.
+ */
+function sceneBackgroundColor(): Color {
+  const hex =
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim() ||
+    '#0b0b0b'
+  return Color.fromCssColorString(hex)
+}
+
 export function GlobeView() {
   const { t } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
@@ -152,6 +165,16 @@ export function GlobeView() {
   const flightVisible = useAppStore((s) => s.layers.flights)
   const outageVisible = useAppStore((s) => s.layers.outages)
   const isLive = useAppStore((s) => s.timeWindow.live)
+  const theme = useAppStore((s) => s.theme)
+
+  // Sahne arka planı tema değişince güncellenmeli: requestRenderMode açıkken
+  // kendiliğinden yeniden çizilmez.
+  useEffect(() => {
+    const viewer = viewerRef.current
+    if (!viewer || viewer.isDestroyed()) return
+    viewer.scene.backgroundColor = sceneBackgroundColor()
+    viewer.scene.requestRender()
+  }, [theme])
 
   // Uydular yalnızca canlı modda gösterilir: TLE epoch'u bugüne aittir, SGP4 ile
   // geçmiş tarihe gitmek konumu ve yörünge izini anlamsızlaştırır.
@@ -221,7 +244,8 @@ export function GlobeView() {
     // her zaman aydinlik gorunum daha dogru.
     viewer.scene.globe.enableLighting = false
     viewer.scene.globe.showGroundAtmosphere = true
-    viewer.scene.backgroundColor = Color.fromCssColorString('#070d17')
+    // Tema arka planı CSS'ten okunur (palet tek kaynak: index.css).
+    viewer.scene.backgroundColor = sceneBackgroundColor()
 
     // ÖNEMLİ: derinlik testi kapalıyken kürenin *arkasındaki* noktalar önden görünür;
     // yakınlaştıkça ufukta kayıyor gibi görünürler. Açınca noktalar gerçek yerlerine kilitlenir.
