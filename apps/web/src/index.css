@@ -23,7 +23,7 @@
   --color-accent-soft: #242420;
 
   --color-warn: #d9a03c;
-  --color-danger: #d45846;
+  --color-danger: #e37561;
   --color-ok: #8fa88a;
 
   /* Arayüzde METİN olarak kullanılan veri renkleri (harita renkleri değil) */
@@ -64,8 +64,8 @@
   --color-accent-soft: #dbe6e9;
 
   --color-warn: #825500;
-  --color-danger: #a8331f;
-  --color-ok: #2f6b45;
+  --color-danger: #992e1b;
+  --color-ok: #2b6040;
 
   --color-data-muted: #56616f;
   --color-data-warm: #a44a0a;

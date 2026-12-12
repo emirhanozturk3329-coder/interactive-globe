@@ -78,9 +78,20 @@ const pairDefs = [
   ['accent / accent-soft', 'accent', 'accent-soft', 'seçili katman'],
   ['warn / surface-2', 'warn', 'surface-2', 'ERİŞİLEMİYOR rozeti'],
   ['danger / surface', 'danger', 'surface', 'hata metni'],
+  ['danger / surface-2', 'danger', 'surface-2', 'hover: buton metni (PushSettings)'],
   ['ok / surface', 'ok', 'surface', 'çevrimiçi durumu'],
   ['text / accent-soft', 'text', 'accent-soft', 'seçili satır metni'],
   ['data-muted / surface', 'data-muted', 'surface', 'soluk veri etiketi'],
+]
+
+/**
+ * Ton üstünde metin çiftleri (`bg-x/20 text-x` deseni).
+ * Bu desen rozetlerde ve uyarı toast'unda kullanılıyor; alfa kompozisyonu
+ * yüzünden düz çift listesi bunları yakalamıyordu.
+ */
+const tintPairs = [
+  ['ok / ok@20', 'ok', 'ok', 'abone rozeti (PushSettings)'],
+  ['danger / danger@20', 'danger', 'danger', 'uyarı toast (WatchlistAlerts)'],
 ]
 
 /**
@@ -132,6 +143,18 @@ for (const [themeName, p] of Object.entries(PALETTES)) {
       .toFixed(2)
       .padStart(5)}:1   yarı saydam panel (gerçek)`,
   )
+
+  // Ton üstünde metin: zemin, rengin kendisinin %20'si + surface.
+  for (const [label, fgKey, tintKey, where] of tintPairs) {
+    total++
+    const tintBg = hexOf(over(p[tintKey], 0.2, p['surface']))
+    const r = ratio(p[fgKey], tintBg)
+    const pass = r >= AA_SMALL
+    if (!pass) fail++
+    console.log(
+      `${pass ? 'GEÇTİ ' : 'KALDI '} ${label.padEnd(24)} ${r.toFixed(2).padStart(5)}:1   ${where}`,
+    )
+  }
 }
 
 console.log(`\n${total - fail}/${total} çift AA eşiğini geçiyor.`)
