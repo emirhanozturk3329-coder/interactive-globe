@@ -5,7 +5,7 @@
  * Tüm renkler tek yerde. Görsel dili değiştirmek için sadece bu blok düzenlenir.
  *
  * Değerler ölçümle doğrulandı: `tests/contrast.mjs` bu dosyayı okuyup iki tema
- * için 26 çifti AA eşiğine (4.5:1) karşı sınar.
+ * için 28 çifti (14 × 2) AA eşiğine (4.5:1) karşı sınar.
  */
 @theme {
   --color-bg: #0b0b0b;
@@ -72,7 +72,15 @@
   --color-data-alert: #ad2f26;
 }
 
-:root {
+/*
+ * Yerel denetimler varsayılan olarak koyu.
+ *
+ * Seçici bilerek `html`, `:root` DEĞİL: `:root` ile `[data-theme='day']` aynı
+ * özgüllükte (0,1,0) olur ve kazananı yalnızca kaynak sırası belirler. `html`
+ * (0,0,1) olduğu için gündüz bloğu sıra ne olursa olsun kazanır.
+ * `tests/color-scheme.test.mjs` bunu kilitler.
+ */
+html {
   color-scheme: dark;
 }
 
