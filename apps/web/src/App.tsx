@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LeftPanel } from './components/panels/LeftPanel'
@@ -40,6 +40,16 @@ function MapPlaceholder() {
 export default function App() {
   const view = useAppStore((s) => s.view)
   const isTable = view === 'table'
+  const theme = useAppStore((s) => s.theme)
+
+  // Tema → DOM. Tek doğruluk kaynağı store; DOM onun yansıması.
+  // (İlk boyamadan önce index.html'deki küçük betik uygular — FOUC önlemi.)
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'day' ? '#ede8dd' : '#0b0b0b')
+  }, [theme])
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-bg">

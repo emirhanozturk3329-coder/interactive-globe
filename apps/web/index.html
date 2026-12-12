@@ -16,6 +16,23 @@
       content="Interactive Globe — 3D dünya üzerinde deprem, uydu, uçuş, yangın ve piyasa verilerini keşfedin."
     />
     <title>Interactive Globe</title>
+    <!--
+      İlk boyamadan önce temayı uygula: gündüz kullanıcısı bir kare bile gece
+      görmez. zustand/persist formatı: {"state":{…},"version":0}
+    -->
+    <script>
+      try {
+        var raw = localStorage.getItem('globe.state')
+        if (raw) {
+          var saved = JSON.parse(raw)
+          if (saved && saved.state && saved.state.theme === 'day') {
+            document.documentElement.setAttribute('data-theme', 'day')
+          }
+        }
+      } catch (e) {
+        /* bozuk kayıt: gece varsayılanı ile devam */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

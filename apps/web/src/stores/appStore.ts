@@ -3,6 +3,9 @@ import { persist } from 'zustand/middleware'
 
 import type { Earthquake, FireEvent, OutageEvent } from '../services/api'
 import { PANELS_MIN_WIDTH, defaultPanelsOpen, initialView, readDeviceHints } from '../lib/device'
+import type { Theme } from '../lib/quake-color'
+
+export type { Theme }
 
 export type BasemapId = 'street' | 'satellite' | 'sentinel' | 'dark'
 
@@ -90,6 +93,11 @@ export type SelectedQuake = Earthquake | null
 
 export type AppState = {
   basemap: BasemapId
+  /**
+   * Görsel tema. Varsayılan gece; kullanıcı üst çubuktan değiştirebilir.
+   * DOM'a yansıması `<html data-theme>`; CSS paleti index.css'te tanımlı.
+   */
+  theme: Theme
   view: ViewMode
   /**
    * Kullanıcı görünümü AÇIKÇA değiştirdi mi?
@@ -106,6 +114,7 @@ export type AppState = {
   selectedOutage: OutageEvent | null
 
   setBasemap: (basemap: BasemapId) => void
+  setTheme: (theme: Theme) => void
   setView: (view: ViewMode) => void
   toggleView: () => void
   toggleLayer: (layer: LayerId) => void
@@ -127,6 +136,8 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       // Varsayilan: sokak (OSM). Uydu (Esri) karolari daha agir; kullanici isterse secer.
       basemap: 'street',
+      // Varsayılan gece (kullanıcı kararı).
+      theme: 'night',
       // Yavas/zayif cihazda tablo ile basla: Cesium'un 4.2 MB JS'i ana is parcacigini
       // ~20 sn mesgul ediyor (mobil olcum). 3D tek dokunus uzakta (ust cubuk HARITA).
       view: initialView(readDeviceHints()),
@@ -152,6 +163,7 @@ export const useAppStore = create<AppState>()(
       selectedOutage: null,
 
       setBasemap: (basemap) => set({ basemap }),
+      setTheme: (theme) => set({ theme }),
       setView: (view) => set({ view, viewUserSet: true }),
       toggleView: () =>
         set((state) => ({
@@ -206,6 +218,7 @@ export const useAppStore = create<AppState>()(
       // Yalnızca kalıcı olması gereken alanlar saklanır; pencere ve seçim her açılışta sıfırlanır.
       partialize: (state) => ({
         basemap: state.basemap,
+        theme: state.theme,
         view: state.view,
         viewUserSet: state.viewUserSet,
         layers: state.layers,
@@ -216,6 +229,8 @@ export const useAppStore = create<AppState>()(
         return {
           ...current,
           ...p,
+          // Bilinmeyen/eski bir değer geldiyse geceye düş (çökmek yerine).
+          theme: p.theme === 'day' ? 'day' : 'night',
           view: p.viewUserSet ? (p.view ?? current.view) : initialView(readDeviceHints()),
         }
       },
